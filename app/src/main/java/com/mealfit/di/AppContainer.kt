@@ -6,6 +6,7 @@ import com.mealfit.data.local.MealFitDatabase
 import com.mealfit.data.nutrition.NutritionRepository
 import com.mealfit.data.repository.PantryRepository
 import com.mealfit.data.repository.RecipeRepository
+import com.mealfit.data.repository.ShoppingRepository
 import com.mealfit.data.network.TheMealDbApi
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -61,5 +62,9 @@ class AppContainer(context: Context) {
     val nutritionRepository: NutritionRepository = NutritionRepository(
         context = context.applicationContext,
         json = json,
+    )
+
+    val shoppingRepository: ShoppingRepository = ShoppingRepository(
+        dao = database.shoppingDao(),
     )
 }

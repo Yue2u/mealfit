@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.mealfit.data.nutrition.NutritionRepository
 import com.mealfit.data.repository.PantryRepository
 import com.mealfit.data.repository.RecipeRepository
+import com.mealfit.data.repository.ShoppingRepository
 import com.mealfit.domain.matching.MealEngine
 import com.mealfit.domain.matching.RankedRecipe
 import com.mealfit.domain.model.PantryItem
@@ -25,6 +26,7 @@ data class RecipeUiState(
     val recipe: Recipe? = null,
     val ranked: RankedRecipe? = null,
     val nutrition: RecipeNutrition? = null,
+    val addedToShopping: Boolean = false,
     val isLoading: Boolean = true,
 )
 
@@ -32,6 +34,7 @@ class RecipeViewModel(
     repository: RecipeRepository,
     pantryRepository: PantryRepository,
     nutritionRepository: NutritionRepository,
+    private val shoppingRepository: ShoppingRepository,
     recipeId: String,
 ) : ViewModel() {
 
@@ -39,6 +42,7 @@ class RecipeViewModel(
     private val calculator = NutritionCalculator()
     private val isLoading = MutableStateFlow(true)
     private val nutritionTable = MutableStateFlow<NutritionTable?>(null)
+    private val addedToShopping = MutableStateFlow(false)
 
     init {
         viewModelScope.launch { nutritionTable.value = nutritionRepository.table() }
@@ -49,7 +53,8 @@ class RecipeViewModel(
         pantryRepository.observeItems(),
         isLoading,
         nutritionTable,
-    ) { recipe, pantry, loading, table ->
+        addedToShopping,
+    ) { recipe, pantry, loading, table, added ->
         RecipeUiState(
             recipe = recipe,
             ranked = recipe?.let { engine.rankOne(it, pantry.map(PantryItem::name)) },
@@ -58,6 +63,7 @@ class RecipeViewModel(
             } else {
                 null
             },
+            addedToShopping = added,
             isLoading = loading,
         )
     }.stateIn(
@@ -66,12 +72,22 @@ class RecipeViewModel(
         initialValue = RecipeUiState(),
     )
 
+    fun addMissingToShoppingList() {
+        val missing = uiState.value.ranked?.missing.orEmpty()
+        if (missing.isEmpty()) return
+        viewModelScope.launch {
+            shoppingRepository.addIngredients(missing)
+            addedToShopping.value = true
+        }
+    }
+
     companion object {
         fun factory(recipeId: String) = appViewModelFactory { container ->
             RecipeViewModel(
                 repository = container.recipeRepository,
                 pantryRepository = container.pantryRepository,
                 nutritionRepository = container.nutritionRepository,
+                shoppingRepository = container.shoppingRepository,
                 recipeId = recipeId,
             )
         }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,6 +19,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Card
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,11 +55,19 @@ fun RecipeScreen(
         factory = remember(recipeId) { RecipeViewModel.factory(recipeId) },
     )
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    RecipeContent(state = state, onBack = onBack)
+    RecipeContent(
+        state = state,
+        onBack = onBack,
+        onAddMissing = viewModel::addMissingToShoppingList,
+    )
 }
 
 @Composable
-private fun RecipeContent(state: RecipeUiState, onBack: () -> Unit) {
+private fun RecipeContent(
+    state: RecipeUiState,
+    onBack: () -> Unit,
+    onAddMissing: () -> Unit,
+) {
     when {
         state.isLoading -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
@@ -81,6 +91,8 @@ private fun RecipeContent(state: RecipeUiState, onBack: () -> Unit) {
             recipe = state.recipe,
             ranked = state.ranked,
             nutrition = state.nutrition,
+            addedToShopping = state.addedToShopping,
+            onAddMissing = onAddMissing,
             onBack = onBack,
         )
     }
@@ -91,6 +103,8 @@ private fun RecipeDetails(
     recipe: Recipe,
     ranked: RankedRecipe?,
     nutrition: RecipeNutrition?,
+    addedToShopping: Boolean,
+    onAddMissing: () -> Unit,
     onBack: () -> Unit,
 ) {
     val steps = remember(recipe.instructions) { recipe.instructions.toSteps() }
@@ -170,6 +184,29 @@ private fun RecipeDetails(
                 }
                 items(count = ranked.missing.size, key = { "buy_$it" }) { index ->
                     IngredientRow(ingredient = ranked.missing[index], have = false)
+                }
+                item(key = "add_shopping") {
+                    Button(
+                        onClick = onAddMissing,
+                        enabled = !addedToShopping,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.ShoppingCart,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Text(
+                            text = if (addedToShopping) {
+                                stringResource(R.string.recipe_added_to_shopping)
+                            } else {
+                                stringResource(R.string.recipe_add_missing)
+                            },
+                        )
+                    }
                 }
             }
         } else {
@@ -266,8 +303,10 @@ private fun IngredientRow(ingredient: RecipeIngredient, have: Boolean?) {
     }
 }
 
+private val stepPrefix = Regex("""^\d+[.)]\s*""")
+
 private fun String.toSteps(): List<String> = split(Regex("\\r?\\n"))
-    .map(String::trim)
+    .map { it.trim().replaceFirst(stepPrefix, "") }
     .filter(String::isNotEmpty)
 
 @Composable

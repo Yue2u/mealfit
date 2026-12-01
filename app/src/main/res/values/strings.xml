@@ -36,6 +36,13 @@
     <string name="recipe_nutrition_macros">Protein %1$s g · Fat %2$s g · Carbs %3$s g</string>
     <string name="recipe_nutrition_note">Approximate values for %1$d servings</string>
     <string name="recipe_nutrition_partial">Based on %1$d of %2$d ingredients</string>
+    <string name="recipe_add_missing">Add missing to shopping list</string>
+    <string name="recipe_added_to_shopping">Added to shopping list</string>
+
+    <!-- Shopping -->
+    <string name="shopping_empty">Your shopping list is empty. Open a recipe and add the missing ingredients.</string>
+    <string name="shopping_clear_checked">Clear checked</string>
+    <string name="shopping_remove_item">Remove %1$s</string>
 
     <!-- Errors and actions -->
     <string name="error_network">No internet connection</string>
@@ -72,5 +79,10 @@
     <plurals name="missing_ingredient_count">
         <item quantity="one">Buy %d ingredient</item>
         <item quantity="other">Buy %d ingredients</item>
+    </plurals>
+
+    <plurals name="shopping_item_count">
+        <item quantity="one">%d item to buy</item>
+        <item quantity="other">%d items to buy</item>
     </plurals>
 </resources>

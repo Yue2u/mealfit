@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MealFit</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_pantry">Кладовая</string>
+    <string name="nav_discover">Подбор</string>
+    <string name="nav_plan">План</string>
+    <string name="nav_shopping">Покупки</string>
+    <string name="nav_profile">Профиль</string>
+
+    <!-- Pantry -->
+    <string name="pantry_title">Ваша кладовая</string>
+    <string name="pantry_subtitle">Добавьте то, что уже есть дома. Мы сопоставим продукты с рецептами и подскажем, что докупить.</string>
+
+    <!-- Discover -->
+    <string name="discover_title">Подбор блюд</string>
+    <string name="discover_subtitle">Сортировка по тому, что уже есть, по бюджету и времени готовки.</string>
+    <string name="discover_search_hint">Поиск по блюду, кухне или категории</string>
+    <string name="discover_empty">Пока ничего не сохранено. Подключитесь к интернету и попробуйте снова.</string>
+
+    <!-- Errors and actions -->
+    <string name="error_network">Нет подключения к интернету</string>
+    <string name="error_http">Ошибка сервера (%1$d)</string>
+    <string name="error_parse">Неожиданный ответ сервера</string>
+    <string name="error_unknown">Что-то пошло не так</string>
+    <string name="action_retry">Повторить</string>
+
+    <!-- Plan -->
+    <string name="plan_title">План на неделю</string>
+    <string name="plan_subtitle">Неделя блюд в рамках бюджета, собранная из вашей кладовой.</string>
+
+    <!-- Shopping -->
+    <string name="shopping_title">Список покупок</string>
+    <string name="shopping_subtitle">Всё, что нужно докупить для выбранных блюд, по отделам магазина.</string>
+
+    <!-- Profile -->
+    <string name="profile_title">Профиль</string>
+    <string name="profile_subtitle">Город, бюджет на неделю, диета и аллергии.</string>
+
+    <!-- Common -->
+    <string name="common_coming_soon">Появится на следующем шаге</string>
+
+    <plurals name="pantry_item_count">
+        <item quantity="one">%d продукт</item>
+        <item quantity="few">%d продукта</item>
+        <item quantity="many">%d продуктов</item>
+        <item quantity="other">%d продукта</item>
+    </plurals>
+
+    <plurals name="recipe_ingredient_count">
+        <item quantity="one">%d ингредиент</item>
+        <item quantity="few">%d ингредиента</item>
+        <item quantity="many">%d ингредиентов</item>
+        <item quantity="other">%d ингредиента</item>
+    </plurals>
+</resources>

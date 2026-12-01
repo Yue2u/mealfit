@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MealFit</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_pantry">Pantry</string>
+    <string name="nav_discover">Discover</string>
+    <string name="nav_plan">Plan</string>
+    <string name="nav_shopping">Shopping</string>
+    <string name="nav_profile">Profile</string>
+
+    <!-- Pantry -->
+    <string name="pantry_title">Your pantry</string>
+    <string name="pantry_subtitle">Add what you already have at home. We will match it against recipes and tell you what to buy.</string>
+
+    <!-- Discover -->
+    <string name="discover_title">Discover dishes</string>
+    <string name="discover_subtitle">Ranked by what you already own, your budget and cooking time.</string>
+    <string name="discover_search_hint">Search dishes, cuisine or category</string>
+    <string name="discover_empty">Nothing saved yet. Connect to the internet and try again.</string>
+
+    <!-- Errors and actions -->
+    <string name="error_network">No internet connection</string>
+    <string name="error_http">Server error (%1$d)</string>
+    <string name="error_parse">Unexpected server response</string>
+    <string name="error_unknown">Something went wrong</string>
+    <string name="action_retry">Retry</string>
+
+    <!-- Plan -->
+    <string name="plan_title">Weekly plan</string>
+    <string name="plan_subtitle">A week of meals that fits your budget, generated from your pantry.</string>
+
+    <!-- Shopping -->
+    <string name="shopping_title">Shopping list</string>
+    <string name="shopping_subtitle">Everything you still need for the selected dishes, grouped by aisle.</string>
+
+    <!-- Profile -->
+    <string name="profile_title">Profile</string>
+    <string name="profile_subtitle">City, weekly budget, diet and allergies.</string>
+
+    <!-- Common -->
+    <string name="common_coming_soon">Coming in the next step</string>
+
+    <plurals name="pantry_item_count">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+
+    <plurals name="recipe_ingredient_count">
+        <item quantity="one">%d ingredient</item>
+        <item quantity="other">%d ingredients</item>
+    </plurals>
+</resources>

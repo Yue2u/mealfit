@@ -49,6 +49,20 @@ USB-устройства в WSL не видны напрямую. Два раб�
    adb devices
    ```
    Телефон и Windows должны быть в одной сети; WSL2 обычно достаёт LAN-адреса.
+
+   **Важно (проверено на этой машине):** WSL не может достучаться до телефона напрямую — Windows в сети `192.168.100.x`, телефон в `192.168.1.x`, маршрут идёт через VPN/TUN. Поэтому используем adb-сервер на Windows:
+   ```bash
+   # один раз (и после перезагрузки): поднять сервер на Windows
+   powershell.exe -NoProfile -Command "& 'C:\Users\belol\AppData\Local\Android\Sdk\platform-tools\adb.exe' -a server nodaemon"
+
+   # в каждом новом терминале WSL
+   source scripts/wsl-adb-env.sh
+
+   adb pair 192.168.1.101:<pair-порт>       # код покажет телефон
+   adb connect 192.168.1.101:<connect-порт>
+   adb devices
+   ```
+   Порты пары и подключения разные и меняются при каждом включении «Отладки по Wi-Fi». `scripts/wsl-adb-env.sh` выставляет `ADB_SERVER_SOCKET` на `172.18.208.1:5037`, поэтому `./gradlew installDebug` тоже пойдёт через Windows-сервер.
 2. **usbipd-win.** На Windows: `usbipd list`, `usbipd bind --busid <id>`, `usbipd attach --wsl --busid <id>`, затем `adb devices` в WSL.
 
 Установка:

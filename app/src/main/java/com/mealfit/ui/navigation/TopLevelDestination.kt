@@ -26,6 +26,9 @@ data object ShoppingRoute
 @Serializable
 data object ProfileRoute
 
+@Serializable
+data class RecipeRoute(val id: String)
+
 /**
  * Bottom-navigation destinations. Order defines the tab order.
  */

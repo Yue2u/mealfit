@@ -4,8 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mealfit.data.network.DataError
 import com.mealfit.data.network.Outcome
+import com.mealfit.data.repository.PantryRepository
 import com.mealfit.data.repository.RecipeRepository
-import com.mealfit.domain.model.Recipe
+import com.mealfit.domain.matching.MealEngine
+import com.mealfit.domain.matching.RankedRecipe
 import com.mealfit.ui.appViewModelFactory
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -22,37 +24,58 @@ import kotlinx.coroutines.launch
 
 data class DiscoverUiState(
     val query: String = "",
-    val recipes: List<Recipe> = emptyList(),
+    val items: List<RankedRecipe> = emptyList(),
+    val pantrySize: Int = 0,
+    val onlyPantry: Boolean = false,
     val isRefreshing: Boolean = false,
     val error: DataError? = null,
-) {
-    val isOfflineWithCache: Boolean
-        get() = error != null && recipes.isNotEmpty()
-}
+)
+
+private data class RankedData(
+    val items: List<RankedRecipe>,
+    val pantrySize: Int,
+    val onlyPantry: Boolean,
+)
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class DiscoverViewModel(
     private val repository: RecipeRepository,
+    pantryRepository: PantryRepository,
 ) : ViewModel() {
 
+    private val engine = MealEngine()
+
     private val query = MutableStateFlow("")
+    private val onlyPantry = MutableStateFlow(false)
     private val isRefreshing = MutableStateFlow(false)
     private val error = MutableStateFlow<DataError?>(null)
 
-    private val recipes = query
-        .debounce(QUERY_DEBOUNCE_MS)
-        .distinctUntilChanged()
-        .flatMapLatest { repository.observeRecipes(it) }
+    private val ranked = combine(
+        query
+            .debounce(QUERY_DEBOUNCE_MS)
+            .distinctUntilChanged()
+            .flatMapLatest { repository.observeRecipes(it) },
+        pantryRepository.observeItems(),
+        onlyPantry,
+    ) { recipes, pantry, only ->
+        RankedData(
+            items = engine.rank(recipes, pantry, onlyWithMatches = only),
+            pantrySize = pantry.size,
+            onlyPantry = only,
+        )
+    }
 
     val uiState: StateFlow<DiscoverUiState> = combine(
+        ranked,
         query,
-        recipes,
         isRefreshing,
         error,
-    ) { query, recipes, refreshing, error ->
+    ) { data, query, refreshing, error ->
         DiscoverUiState(
             query = query,
-            recipes = recipes,
+            items = data.items,
+            pantrySize = data.pantrySize,
+            onlyPantry = data.onlyPantry,
             isRefreshing = refreshing,
             error = error,
         )
@@ -81,6 +104,10 @@ class DiscoverViewModel(
         query.value = value
     }
 
+    fun togglePantryOnly() {
+        onlyPantry.value = !onlyPantry.value
+    }
+
     fun retry() {
         refreshCatalogue(query.value)
     }
@@ -103,7 +130,10 @@ class DiscoverViewModel(
         private const val STOP_TIMEOUT_MS = 5_000L
 
         val Factory = appViewModelFactory { container ->
-            DiscoverViewModel(container.recipeRepository)
+            DiscoverViewModel(
+                repository = container.recipeRepository,
+                pantryRepository = container.pantryRepository,
+            )
         }
     }
 }

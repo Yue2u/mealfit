@@ -1,5 +1,6 @@
 package com.mealfit.ui.screens.discover
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -35,17 +37,20 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.mealfit.R
 import com.mealfit.data.network.DataError
-import com.mealfit.domain.model.Recipe
+import com.mealfit.domain.matching.RankedRecipe
 
 @Composable
 fun DiscoverScreen(
+    onRecipeClick: (String) -> Unit,
     viewModel: DiscoverViewModel = viewModel(factory = DiscoverViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     DiscoverContent(
         state = state,
         onQueryChange = viewModel::onQueryChange,
+        onTogglePantry = viewModel::togglePantryOnly,
         onRetry = viewModel::retry,
+        onRecipeClick = onRecipeClick,
     )
 }
 
@@ -53,7 +58,9 @@ fun DiscoverScreen(
 private fun DiscoverContent(
     state: DiscoverUiState,
     onQueryChange: (String) -> Unit,
+    onTogglePantry: () -> Unit,
     onRetry: () -> Unit,
+    onRecipeClick: (String) -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -73,6 +80,16 @@ private fun DiscoverContent(
             )
         }
 
+        if (state.pantrySize > 0) {
+            item(key = "filter") {
+                FilterChip(
+                    selected = state.onlyPantry,
+                    onClick = onTogglePantry,
+                    label = { Text(stringResource(R.string.discover_match_pantry)) },
+                )
+            }
+        }
+
         if (state.isRefreshing) {
             item(key = "progress") {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -85,7 +102,7 @@ private fun DiscoverContent(
             }
         }
 
-        if (state.recipes.isEmpty() && !state.isRefreshing) {
+        if (state.items.isEmpty() && !state.isRefreshing) {
             item(key = "empty") {
                 Text(
                     text = stringResource(R.string.discover_empty),
@@ -96,15 +113,28 @@ private fun DiscoverContent(
             }
         }
 
-        items(items = state.recipes, key = { it.id }) { recipe ->
-            RecipeRow(recipe)
+        items(items = state.items, key = { it.recipe.id }) { ranked ->
+            RecipeRow(
+                ranked = ranked,
+                showMatch = state.pantrySize > 0,
+                onClick = { onRecipeClick(ranked.recipe.id) },
+            )
         }
     }
 }
 
 @Composable
-private fun RecipeRow(recipe: Recipe) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+private fun RecipeRow(
+    ranked: RankedRecipe,
+    showMatch: Boolean,
+    onClick: () -> Unit,
+) {
+    val recipe = ranked.recipe
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+    ) {
         Row(
             modifier = Modifier.padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -133,15 +163,44 @@ private fun RecipeRow(recipe: Recipe) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Text(
-                    text = pluralStringResource(
-                        R.plurals.recipe_ingredient_count,
-                        recipe.ingredients.size,
-                        recipe.ingredients.size,
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                if (showMatch && ranked.total > 0) {
+                    Text(
+                        text = stringResource(
+                            R.string.discover_uses,
+                            ranked.have.size,
+                            ranked.total,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    if (ranked.missing.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.discover_nothing_to_buy),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        Text(
+                            text = pluralStringResource(
+                                R.plurals.missing_ingredient_count,
+                                ranked.missing.size,
+                                ranked.missing.size,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                } else {
+                    Text(
+                        text = pluralStringResource(
+                            R.plurals.recipe_ingredient_count,
+                            recipe.ingredients.size,
+                            recipe.ingredients.size,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }

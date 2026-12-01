@@ -17,9 +17,9 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.mealfit.R
 import com.mealfit.ui.navigation.MealFitNavHost
 import com.mealfit.ui.navigation.TopLevelDestination
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MealFitRoot() {
@@ -36,7 +36,10 @@ fun MealFitRoot() {
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
-                    Text(text = stringResource((currentDestination ?: TopLevelDestination.Pantry).labelRes))
+                    Text(
+                        text = currentDestination?.labelRes?.let { stringResource(it) }
+                            ?: stringResource(R.string.app_name),
+                    )
                 },
             )
         },

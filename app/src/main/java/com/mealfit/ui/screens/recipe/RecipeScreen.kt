@@ -1,0 +1,259 @@
+package com.mealfit.ui.screens.recipe
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import coil3.compose.AsyncImage
+import com.mealfit.R
+import com.mealfit.domain.matching.RankedRecipe
+import com.mealfit.domain.model.Recipe
+import com.mealfit.domain.model.RecipeIngredient
+
+@Composable
+fun RecipeScreen(
+    recipeId: String,
+    onBack: () -> Unit,
+) {
+    val viewModel: RecipeViewModel = viewModel(
+        factory = remember(recipeId) { RecipeViewModel.factory(recipeId) },
+    )
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    RecipeContent(state = state, onBack = onBack)
+}
+
+@Composable
+private fun RecipeContent(state: RecipeUiState, onBack: () -> Unit) {
+    when {
+        state.isLoading -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+
+        state.recipe == null -> Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            BackButton(onBack)
+            Text(
+                text = stringResource(R.string.recipe_not_found),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        else -> RecipeDetails(
+            recipe = state.recipe,
+            ranked = state.ranked,
+            onBack = onBack,
+        )
+    }
+}
+
+@Composable
+private fun RecipeDetails(
+    recipe: Recipe,
+    ranked: RankedRecipe?,
+    onBack: () -> Unit,
+) {
+    val steps = remember(recipe.instructions) { recipe.instructions.toSteps() }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(key = "header") {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 4.dp, top = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BackButton(onBack)
+                Text(
+                    text = recipe.name,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(end = 16.dp),
+                )
+            }
+        }
+
+        item(key = "image") {
+            AsyncImage(
+                model = recipe.imageUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(220.dp)
+                    .padding(horizontal = 16.dp)
+                    .clip(RoundedCornerShape(16.dp)),
+            )
+        }
+
+        item(key = "meta") {
+            val meta = listOfNotNull(recipe.area, recipe.category).joinToString(" · ")
+            if (meta.isNotEmpty()) {
+                Text(
+                    text = meta,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
+        }
+
+        if (ranked != null) {
+            if (ranked.have.isNotEmpty()) {
+                item(key = "have_header") {
+                    SectionTitle(
+                        text = stringResource(R.string.recipe_have),
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+                items(count = ranked.have.size, key = { "have_$it" }) { index ->
+                    IngredientRow(ingredient = ranked.have[index], have = true)
+                }
+            }
+            if (ranked.missing.isNotEmpty()) {
+                item(key = "buy_header") {
+                    SectionTitle(
+                        text = stringResource(R.string.recipe_to_buy),
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+                items(count = ranked.missing.size, key = { "buy_$it" }) { index ->
+                    IngredientRow(ingredient = ranked.missing[index], have = false)
+                }
+            }
+        } else {
+            item(key = "ingredients_header") {
+                SectionTitle(
+                    text = stringResource(R.string.recipe_ingredients),
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
+            items(count = recipe.ingredients.size, key = { "ing_$it" }) { index ->
+                IngredientRow(ingredient = recipe.ingredients[index], have = null)
+            }
+        }
+
+        item(key = "divider") {
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+        }
+
+        item(key = "steps_header") {
+            SectionTitle(
+                text = stringResource(R.string.recipe_steps),
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+        }
+
+        items(count = steps.size, key = { "step_$it" }) { index ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = "${index + 1}.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = steps[index],
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BackButton(onBack: () -> Unit) {
+    IconButton(onClick = onBack) {
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+            contentDescription = stringResource(R.string.recipe_back),
+        )
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+        modifier = modifier.padding(top = 8.dp),
+    )
+}
+
+@Composable
+private fun IngredientRow(ingredient: RecipeIngredient, have: Boolean?) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (have != null) {
+            Icon(
+                imageVector = if (have) Icons.Filled.Check else Icons.Filled.ShoppingCart,
+                contentDescription = null,
+                tint = if (have) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        Text(
+            text = buildString {
+                append(ingredient.name)
+                if (ingredient.measure.isNotBlank()) append(" — ${ingredient.measure}")
+            },
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+}
+
+private fun String.toSteps(): List<String> = split(Regex("\\r?\\n"))
+    .map(String::trim)
+    .filter(String::isNotEmpty)

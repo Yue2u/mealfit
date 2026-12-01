@@ -20,6 +20,17 @@
     <!-- Discover -->
     <string name="discover_search_hint">Поиск по блюду, кухне или категории</string>
     <string name="discover_empty">Пока ничего не сохранено. Подключитесь к интернету и попробуйте снова.</string>
+    <string name="discover_match_pantry">Только из кладовой</string>
+    <string name="discover_uses">Есть %1$d из %2$d</string>
+    <string name="discover_nothing_to_buy">Все продукты есть</string>
+
+    <!-- Recipe -->
+    <string name="recipe_back">Назад</string>
+    <string name="recipe_not_found">Этот рецепт недоступен офлайн.</string>
+    <string name="recipe_ingredients">Ингредиенты</string>
+    <string name="recipe_have">У вас есть</string>
+    <string name="recipe_to_buy">Нужно купить</string>
+    <string name="recipe_steps">Приготовление</string>
 
     <!-- Errors and actions -->
     <string name="error_network">Нет подключения к интернету</string>
@@ -55,5 +66,12 @@
         <item quantity="few">%d ингредиента</item>
         <item quantity="many">%d ингредиентов</item>
         <item quantity="other">%d ингредиента</item>
+    </plurals>
+
+    <plurals name="missing_ingredient_count">
+        <item quantity="one">Купить %d ингредиент</item>
+        <item quantity="few">Купить %d ингредиента</item>
+        <item quantity="many">Купить %d ингредиентов</item>
+        <item quantity="other">Купить %d ингредиента</item>
     </plurals>
 </resources>

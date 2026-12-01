@@ -3,6 +3,7 @@ package com.mealfit.di
 import android.content.Context
 import com.mealfit.BuildConfig
 import com.mealfit.data.local.MealFitDatabase
+import com.mealfit.data.nutrition.NutritionRepository
 import com.mealfit.data.repository.PantryRepository
 import com.mealfit.data.repository.RecipeRepository
 import com.mealfit.data.network.TheMealDbApi
@@ -55,5 +56,10 @@ class AppContainer(context: Context) {
 
     val pantryRepository: PantryRepository = PantryRepository(
         dao = database.pantryDao(),
+    )
+
+    val nutritionRepository: NutritionRepository = NutritionRepository(
+        context = context.applicationContext,
+        json = json,
     )
 }

@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,6 +40,9 @@ import com.mealfit.R
 import com.mealfit.domain.matching.RankedRecipe
 import com.mealfit.domain.model.Recipe
 import com.mealfit.domain.model.RecipeIngredient
+import com.mealfit.domain.nutrition.RecipeNutrition
+import java.text.NumberFormat
+import kotlin.math.roundToInt
 
 @Composable
 fun RecipeScreen(
@@ -76,6 +80,7 @@ private fun RecipeContent(state: RecipeUiState, onBack: () -> Unit) {
         else -> RecipeDetails(
             recipe = state.recipe,
             ranked = state.ranked,
+            nutrition = state.nutrition,
             onBack = onBack,
         )
     }
@@ -85,6 +90,7 @@ private fun RecipeContent(state: RecipeUiState, onBack: () -> Unit) {
 private fun RecipeDetails(
     recipe: Recipe,
     ranked: RankedRecipe?,
+    nutrition: RecipeNutrition?,
     onBack: () -> Unit,
 ) {
     val steps = remember(recipe.instructions) { recipe.instructions.toSteps() }
@@ -134,6 +140,12 @@ private fun RecipeDetails(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
+            }
+        }
+
+        if (nutrition != null) {
+            item(key = "nutrition") {
+                NutritionCard(nutrition = nutrition)
             }
         }
 
@@ -257,3 +269,57 @@ private fun IngredientRow(ingredient: RecipeIngredient, have: Boolean?) {
 private fun String.toSteps(): List<String> = split(Regex("\\r?\\n"))
     .map(String::trim)
     .filter(String::isNotEmpty)
+
+@Composable
+private fun NutritionCard(nutrition: RecipeNutrition) {
+    val formatter = remember {
+        NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 }
+    }
+    val facts = nutrition.perServing
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.recipe_nutrition_title),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = stringResource(R.string.recipe_nutrition_kcal, facts.kcal.roundToInt()),
+                style = MaterialTheme.typography.headlineSmall,
+            )
+            Text(
+                text = stringResource(
+                    R.string.recipe_nutrition_macros,
+                    formatter.format(facts.protein),
+                    formatter.format(facts.fat),
+                    formatter.format(facts.carbs),
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                text = stringResource(R.string.recipe_nutrition_note, nutrition.servings),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (nutrition.matchedIngredients < nutrition.totalIngredients) {
+                Text(
+                    text = stringResource(
+                        R.string.recipe_nutrition_partial,
+                        nutrition.matchedIngredients,
+                        nutrition.totalIngredients,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}

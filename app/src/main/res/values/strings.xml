@@ -31,6 +31,11 @@
     <string name="recipe_have">You have</string>
     <string name="recipe_to_buy">To buy</string>
     <string name="recipe_steps">Instructions</string>
+    <string name="recipe_nutrition_title">Estimated per serving</string>
+    <string name="recipe_nutrition_kcal">%1$d kcal</string>
+    <string name="recipe_nutrition_macros">Protein %1$s g · Fat %2$s g · Carbs %3$s g</string>
+    <string name="recipe_nutrition_note">Approximate values for %1$d servings</string>
+    <string name="recipe_nutrition_partial">Based on %1$d of %2$d ingredients</string>
 
     <!-- Errors and actions -->
     <string name="error_network">No internet connection</string>

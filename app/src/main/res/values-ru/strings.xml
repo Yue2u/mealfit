@@ -31,6 +31,11 @@
     <string name="recipe_have">У вас есть</string>
     <string name="recipe_to_buy">Нужно купить</string>
     <string name="recipe_steps">Приготовление</string>
+    <string name="recipe_nutrition_title">Примерно на порцию</string>
+    <string name="recipe_nutrition_kcal">%1$d ккал</string>
+    <string name="recipe_nutrition_macros">Белки %1$s г · Жиры %2$s г · Углеводы %3$s г</string>
+    <string name="recipe_nutrition_note">Оценка для %1$d порций</string>
+    <string name="recipe_nutrition_partial">Рассчитано по %1$d из %2$d ингредиентов</string>
 
     <!-- Errors and actions -->
     <string name="error_network">Нет подключения к интернету</string>

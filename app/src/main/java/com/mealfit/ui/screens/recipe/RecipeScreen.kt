@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -376,6 +377,7 @@ private fun NutritionCard(nutrition: RecipeNutrition) {
 
 @Composable
 private fun CostCard(cost: RecipeCost) {
+    val locale = LocalConfiguration.current.locales[0]
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -393,7 +395,7 @@ private fun CostCard(cost: RecipeCost) {
             Text(
                 text = stringResource(
                     R.string.recipe_cost_per_serving,
-                    formatMoney(cost.perServing, cost.currency),
+                    formatMoney(cost.perServing, cost.currency, locale),
                 ),
                 style = MaterialTheme.typography.headlineSmall,
             )
@@ -401,7 +403,7 @@ private fun CostCard(cost: RecipeCost) {
                 text = pluralStringResource(
                     R.plurals.recipe_cost_total,
                     cost.servings,
-                    formatMoney(cost.total, cost.currency),
+                    formatMoney(cost.total, cost.currency, locale),
                     cost.servings,
                 ),
                 style = MaterialTheme.typography.bodyMedium,

@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -106,7 +107,7 @@ private fun DiscoverContent(
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                label = { Text(stringResource(R.string.discover_budget_label)) },
+                label = { Text(stringResource(R.string.discover_budget_label, state.currency)) },
                 placeholder = { Text(stringResource(R.string.discover_budget_hint)) },
                 trailingIcon = {
                     if (state.budgetText.isNotEmpty()) {
@@ -153,6 +154,7 @@ private fun DiscoverContent(
         items(items = state.items, key = { it.recipe.id }) { ranked ->
             RecipeRow(
                 ranked = ranked,
+                currency = state.currency,
                 showMatch = state.pantrySize > 0,
                 onClick = { onRecipeClick(ranked.recipe.id) },
             )
@@ -163,10 +165,12 @@ private fun DiscoverContent(
 @Composable
 private fun RecipeRow(
     ranked: RankedRecipe,
+    currency: String,
     showMatch: Boolean,
     onClick: () -> Unit,
 ) {
     val recipe = ranked.recipe
+    val locale = LocalConfiguration.current.locales[0]
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -202,7 +206,7 @@ private fun RecipeRow(
                 }
                 ranked.costPerServing?.let { cost ->
                     Text(
-                        text = stringResource(R.string.discover_cost, formatMoney(cost)),
+                        text = stringResource(R.string.discover_cost, formatMoney(cost, currency, locale)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

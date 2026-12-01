@@ -3,11 +3,14 @@ package com.mealfit.di
 import android.content.Context
 import com.mealfit.BuildConfig
 import com.mealfit.data.local.MealFitDatabase
+import com.mealfit.data.location.LocationRepository
+import com.mealfit.data.location.RegionRepository
 import com.mealfit.data.nutrition.NutritionRepository
 import com.mealfit.data.pricing.PriceRepository
 import com.mealfit.data.repository.PantryRepository
 import com.mealfit.data.repository.RecipeRepository
 import com.mealfit.data.repository.ShoppingRepository
+import com.mealfit.data.settings.SettingsRepository
 import com.mealfit.data.network.TheMealDbApi
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -72,5 +75,20 @@ class AppContainer(context: Context) {
     val priceRepository: PriceRepository = PriceRepository(
         context = context.applicationContext,
         json = json,
+    )
+
+    val regionRepository: RegionRepository = RegionRepository(
+        context = context.applicationContext,
+        json = json,
+    )
+
+    val settingsRepository: SettingsRepository = SettingsRepository(
+        context = context.applicationContext,
+        regions = regionRepository,
+    )
+
+    val locationRepository: LocationRepository = LocationRepository(
+        context = context.applicationContext,
+        regions = regionRepository,
     )
 }

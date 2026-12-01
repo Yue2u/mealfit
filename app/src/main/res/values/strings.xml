@@ -23,7 +23,7 @@
     <string name="discover_match_pantry">Match my pantry</string>
     <string name="discover_uses">Uses %1$d of %2$d</string>
     <string name="discover_nothing_to_buy">Nothing to buy</string>
-    <string name="discover_budget_label">Budget per serving (USD)</string>
+    <string name="discover_budget_label">Budget per serving (%1$s)</string>
     <string name="discover_budget_hint">No limit</string>
     <string name="discover_budget_clear">Clear budget</string>
     <string name="discover_cost">≈ %1$s per serving</string>
@@ -69,7 +69,17 @@
 
     <!-- Profile -->
     <string name="profile_title">Profile</string>
-    <string name="profile_subtitle">City, weekly budget, diet and allergies.</string>
+    <string name="profile_subtitle">Location, currency and offline price estimates.</string>
+    <string name="profile_location_subtitle">Currency and prices follow the region, independently of the app language.</string>
+    <string name="profile_region_label">Price region</string>
+    <string name="profile_city_label">City</string>
+    <string name="profile_detect">Detect my region</string>
+    <string name="profile_detecting">Detecting location…</string>
+    <string name="profile_message_detected">Region updated from your location</string>
+    <string name="profile_message_denied">Location permission denied. Pick your region manually.</string>
+    <string name="profile_message_unavailable">Couldn\'t detect a location. Pick your region manually.</string>
+    <string name="profile_message_dismiss">Dismiss</string>
+    <string name="profile_prices_note">Prices are approximate offline estimates, not shop quotes. Changing the region recalculates every dish.</string>
 
     <!-- Common -->
     <string name="common_coming_soon">Coming in the next step</string>

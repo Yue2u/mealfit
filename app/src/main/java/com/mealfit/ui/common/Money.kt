@@ -5,12 +5,15 @@ import java.util.Currency
 import java.util.Locale
 
 /**
- * Prices are stored in one reference currency until the location/currency
- * stage. Formatting uses that currency explicitly so amounts never silently
- * pick up the wrong symbol from the system locale.
+ * Money is tied to the price region, not the UI language: a Russian-language
+ * app in Germany still shows euros, formatted with Russian number grouping.
  */
-fun formatMoney(amount: Double, currencyCode: String = "USD"): String {
-    val format = NumberFormat.getCurrencyInstance(Locale.US)
+fun formatMoney(
+    amount: Double,
+    currencyCode: String = "USD",
+    locale: Locale = Locale.getDefault(),
+): String {
+    val format = NumberFormat.getCurrencyInstance(locale)
     runCatching { format.currency = Currency.getInstance(currencyCode) }
     return format.format(amount)
 }

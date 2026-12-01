@@ -23,7 +23,7 @@
     <string name="discover_match_pantry">Только из кладовой</string>
     <string name="discover_uses">Есть %1$d из %2$d</string>
     <string name="discover_nothing_to_buy">Все продукты есть</string>
-    <string name="discover_budget_label">Бюджет на порцию (USD)</string>
+    <string name="discover_budget_label">Бюджет на порцию (%1$s)</string>
     <string name="discover_budget_hint">Без ограничения</string>
     <string name="discover_budget_clear">Сбросить бюджет</string>
     <string name="discover_cost">≈ %1$s за порцию</string>
@@ -69,7 +69,17 @@
 
     <!-- Profile -->
     <string name="profile_title">Профиль</string>
-    <string name="profile_subtitle">Город, бюджет на неделю, диета и аллергии.</string>
+    <string name="profile_subtitle">Локация, валюта и офлайн-оценка цен.</string>
+    <string name="profile_location_subtitle">Валюта и цены зависят от региона, а не от языка приложения.</string>
+    <string name="profile_region_label">Ценовой регион</string>
+    <string name="profile_city_label">Город</string>
+    <string name="profile_detect">Определить по геолокации</string>
+    <string name="profile_detecting">Определяем местоположение…</string>
+    <string name="profile_message_detected">Регион обновлён по геолокации</string>
+    <string name="profile_message_denied">Доступ к геолокации не выдан. Выберите регион вручную.</string>
+    <string name="profile_message_unavailable">Не удалось определить местоположение. Выберите регион вручную.</string>
+    <string name="profile_message_dismiss">Скрыть</string>
+    <string name="profile_prices_note">Цены — приблизительная офлайн-оценка, а не чеки из магазина. При смене региона все блюда пересчитываются.</string>
 
     <!-- Common -->
     <string name="common_coming_soon">Появится на следующем шаге</string>

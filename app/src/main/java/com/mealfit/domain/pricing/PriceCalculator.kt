@@ -37,6 +37,7 @@ class PriceCalculator {
             matchedIngredients = matched,
             totalIngredients = recipe.ingredients.size,
             currency = prices.currency,
+            meaningfulAmount = prices.meaningfulAmount,
         )
     }
 

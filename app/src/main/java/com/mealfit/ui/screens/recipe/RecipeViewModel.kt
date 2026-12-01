@@ -7,6 +7,7 @@ import com.mealfit.data.pricing.PriceRepository
 import com.mealfit.data.repository.PantryRepository
 import com.mealfit.data.repository.RecipeRepository
 import com.mealfit.data.repository.ShoppingRepository
+import com.mealfit.data.settings.SettingsRepository
 import com.mealfit.domain.matching.MealEngine
 import com.mealfit.domain.matching.RankedRecipe
 import com.mealfit.domain.model.PantryItem
@@ -45,6 +46,7 @@ class RecipeViewModel(
     pantryRepository: PantryRepository,
     nutritionRepository: NutritionRepository,
     priceRepository: PriceRepository,
+    settingsRepository: SettingsRepository,
     private val shoppingRepository: ShoppingRepository,
     recipeId: String,
 ) : ViewModel() {
@@ -55,6 +57,13 @@ class RecipeViewModel(
     private val isLoading = MutableStateFlow(true)
     private val pricing = MutableStateFlow<PriceContext?>(null)
     private val addedToShopping = MutableStateFlow(false)
+
+    private val localizedPricing = combine(
+        pricing,
+        settingsRepository.settings,
+    ) { context, settings ->
+        context?.let { PriceContext(it.nutrition, it.prices.localized(settings.region)) }
+    }
 
     init {
         viewModelScope.launch {
@@ -69,7 +78,7 @@ class RecipeViewModel(
         repository.observeRecipe(recipeId).onEach { isLoading.value = false },
         pantryRepository.observeItems(),
         isLoading,
-        pricing,
+        localizedPricing,
         addedToShopping,
     ) { recipe, pantry, loading, context, added ->
         RecipeUiState(
@@ -112,6 +121,7 @@ class RecipeViewModel(
                 pantryRepository = container.pantryRepository,
                 nutritionRepository = container.nutritionRepository,
                 priceRepository = container.priceRepository,
+                settingsRepository = container.settingsRepository,
                 shoppingRepository = container.shoppingRepository,
                 recipeId = recipeId,
             )

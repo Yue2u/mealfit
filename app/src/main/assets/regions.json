@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "baseCurrency": "USD",
+  "note": "Offline estimates only: currencyRate is local currency per USD, priceFactor is the local grocery price level relative to the US base table. Rates are bundled, not live.",
+  "regions": [
+    {
+      "code": "US",
+      "currency": "USD",
+      "currencyRate": 1.0,
+      "priceFactor": 1.0,
+      "defaultCity": "New York",
+      "cities": ["New York", "Los Angeles", "Chicago"],
+      "countries": ["US"]
+    },
+    {
+      "code": "EU",
+      "currency": "EUR",
+      "currencyRate": 0.92,
+      "priceFactor": 1.05,
+      "defaultCity": "Berlin",
+      "cities": ["Berlin", "Paris", "Madrid", "Rome", "Amsterdam"],
+      "countries": [
+        "DE", "FR", "ES", "IT", "NL", "BE", "AT", "PT", "IE", "FI",
+        "GR", "SK", "SI", "LT", "LV", "EE", "LU", "CY", "MT"
+      ]
+    },
+    {
+      "code": "GB",
+      "currency": "GBP",
+      "currencyRate": 0.79,
+      "priceFactor": 1.15,
+      "defaultCity": "London",
+      "cities": ["London", "Manchester", "Edinburgh"],
+      "countries": ["GB"]
+    },
+    {
+      "code": "RU",
+      "currency": "RUB",
+      "currencyRate": 90.0,
+      "priceFactor": 0.75,
+      "defaultCity": "Moscow",
+      "cities": ["Moscow", "Saint Petersburg", "Kazan"],
+      "countries": ["RU"]
+    }
+  ]
+}

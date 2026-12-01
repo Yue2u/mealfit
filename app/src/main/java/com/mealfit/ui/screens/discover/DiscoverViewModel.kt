@@ -8,6 +8,7 @@ import com.mealfit.data.nutrition.NutritionRepository
 import com.mealfit.data.pricing.PriceRepository
 import com.mealfit.data.repository.PantryRepository
 import com.mealfit.data.repository.RecipeRepository
+import com.mealfit.data.settings.SettingsRepository
 import com.mealfit.domain.matching.MealEngine
 import com.mealfit.domain.matching.RankedRecipe
 import com.mealfit.domain.nutrition.NutritionTable
@@ -34,6 +35,7 @@ data class DiscoverUiState(
     val pantrySize: Int = 0,
     val onlyPantry: Boolean = false,
     val budgetPerServing: Double? = null,
+    val currency: String = "USD",
     val isRefreshing: Boolean = false,
     val error: DataError? = null,
 )
@@ -57,6 +59,7 @@ class DiscoverViewModel(
     pantryRepository: PantryRepository,
     nutritionRepository: NutritionRepository,
     priceRepository: PriceRepository,
+    settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
     private val engine = MealEngine()
@@ -69,6 +72,13 @@ class DiscoverViewModel(
     private val error = MutableStateFlow<DataError?>(null)
     private val pricing = MutableStateFlow<PricingContext?>(null)
 
+    private val localizedPricing = combine(
+        pricing,
+        settingsRepository.settings,
+    ) { context, settings ->
+        context?.let { PricingContext(it.nutrition, it.prices.localized(settings.region)) }
+    }
+
     private val ranked = combine(
         query
             .debounce(QUERY_DEBOUNCE_MS)
@@ -77,7 +87,7 @@ class DiscoverViewModel(
         pantryRepository.observeItems(),
         onlyPantry,
         budgetText,
-        pricing,
+        localizedPricing,
     ) { recipes, pantry, only, budget, context ->
         val budgetPerServing = budget.toBudgetOrNull()
         val costs = if (context == null) {
@@ -110,7 +120,8 @@ class DiscoverViewModel(
         query,
         isRefreshing,
         error,
-    ) { data, query, refreshing, error ->
+        settingsRepository.settings,
+    ) { data, query, refreshing, error, settings ->
         DiscoverUiState(
             query = query,
             budgetText = data.budgetText,
@@ -118,6 +129,7 @@ class DiscoverViewModel(
             pantrySize = data.pantrySize,
             onlyPantry = data.onlyPantry,
             budgetPerServing = data.budgetPerServing,
+            currency = settings.region.currency,
             isRefreshing = refreshing,
             error = error,
         )
@@ -194,6 +206,7 @@ class DiscoverViewModel(
                 pantryRepository = container.pantryRepository,
                 nutritionRepository = container.nutritionRepository,
                 priceRepository = container.priceRepository,
+                settingsRepository = container.settingsRepository,
             )
         }
     }

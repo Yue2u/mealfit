@@ -10,6 +10,7 @@ Android-приложение для учебного курса: подбира�
 - Navigation Compose (type-safe routes)
 - Retrofit 3 + kotlinx.serialization
 - Room 2.8 + KSP, offline-first (сеть → Room → UI)
+- DataStore Preferences для региона и города
 - Coil 3 для картинок
 - minSdk 26, targetSdk 36, AGP 8.13.2, Gradle 8.14.3
 
@@ -22,10 +23,13 @@ app/src/main/java/com/mealfit/
   data/repository   RecipeRepository (offline-first)
   data/nutrition    загрузка бандла КБЖУ
   data/pricing      загрузка бандла цен
+  data/location     регионы, цены по региону, геолокация
+  data/settings     DataStore: выбранный регион и город
   domain/model      доменные Recipe / RecipeIngredient
   domain/matching   матчер продуктов и движок ранжирования
   domain/nutrition  парсер мер и калькулятор КБЖУ
   domain/pricing    таблица цен и стоимость порции
+  domain/location   регион, валюта, каталог регионов
   di                AppContainer (ручной DI)
   ui/               Compose: тема, навигация, экраны по фичам
   ui/screens/*      ViewModel + Screen на каждую фичу
@@ -87,7 +91,7 @@ adb shell am start -n com.mealfit.debug/com.mealfit.MainActivity
 ## Тесты и эмулятор в WSL
 
 ```bash
-./gradlew testDebugUnitTest   # 42 юнит-теста: маппер, репозитории, матчер, КБЖУ, цены
+./gradlew testDebugUnitTest   # 50 юнит-тестов: маппер, репозитории, матчер, КБЖУ, цены, регионы
 ```
 
 Эмулятор в WSL требует доступа к `/dev/kvm`. Если пользователь добавлен в группу `kvm` только что, текущая сессия группы не видит — запускайте через `newgrp`:
@@ -105,8 +109,10 @@ echo 'export ANDROID_HOME=$HOME/android-sdk; exec $ANDROID_HOME/emulator/emulato
 - Экран рецепта: have/buy ингредиенты, шаги, КБЖУ на порцию из бандла `assets/nutrition.json` с парсером мер («400g», «3/4 cup», «2 tbs», «1 onion», «Handful»).
 - Список покупок: добавление недостающих ингредиентов из рецепта одной кнопкой, дедупликация, чекбоксы, «убрать отмеченные», миграция БД 2→3.
 - Цены и бюджет: бандл `assets/prices.json` (68 продуктов, USD за кг), стоимость порции на экране рецепта, поле бюджета на порцию в подборе, фильтр и сортировка по цене при равном покрытии.
-- 42 юнит-теста: маппер, репозитории каталога/кладовой/покупок, матчер ингредиентов, движок ранжирования с бюджетом, парсер мер, калькуляторы КБЖУ и стоимости.
+- Регионы и валюты: `assets/regions.json` (US/USD, EU/EUR, UK/GBP, RU/RUB), офлайн-курс и ценовой уровень, пересчёт всей таблицы цен; валюта зависит от региона, а не от языка UI; деньги форматируются `NumberFormat` под системную локаль.
+- Профиль: выбор региона и города, определение региона по грубой геолокации через `Geocoder` с откатом на ручной выбор при отказе в разрешении; выбор хранится в DataStore.
+- 50 юнит-тестов: маппер, репозитории каталога/кладовой/покупок, матчер ингредиентов, движок ранжирования с бюджетом, парсер мер, калькуляторы КБЖУ и стоимости, региональные цены и форматирование денег.
 
 ## Дальше по плану
 
-Локация и валюты → план на неделю → локальные модели (FunctionGemma / EmbeddingGemma / Qwen3-0.6B).
+План на неделю → локальные модели (FunctionGemma / EmbeddingGemma / Qwen3-0.6B).

@@ -1,5 +1,6 @@
 package com.mealfit.domain.pricing
 
+import com.mealfit.domain.location.Region
 import com.mealfit.domain.matching.IngredientMatcher
 
 data class PriceEntry(
@@ -15,6 +16,8 @@ data class PriceEntry(
 class PriceTable(
     val entries: List<PriceEntry>,
     val currency: String = "USD",
+    /** Below this amount a price is rounding noise (a pinch of salt), not a dish cost. */
+    val meaningfulAmount: Double = 0.01,
 ) {
     fun pricePerKg(ingredient: String): Double? = entries
         .firstOrNull { entry ->
@@ -22,6 +25,24 @@ class PriceTable(
                 entry.aliases.any { IngredientMatcher.matches(it, ingredient) }
         }
         ?.pricePerKg
+
+    /**
+     * Converts the USD base table into a region: bundled exchange rate times
+     * the local grocery price level. Values stay estimates, not quotes.
+     */
+    fun localized(region: Region): PriceTable = PriceTable(
+        entries = entries.map { entry ->
+            entry.copy(
+                pricePerKg = entry.pricePerKg * region.currencyRate * region.priceFactor,
+            )
+        },
+        currency = region.currency,
+        meaningfulAmount = BASE_MEANINGFUL_AMOUNT * region.currencyRate * region.priceFactor,
+    )
+
+    private companion object {
+        const val BASE_MEANINGFUL_AMOUNT = 0.01
+    }
 }
 
 data class RecipeCost(
@@ -31,6 +52,7 @@ data class RecipeCost(
     val matchedIngredients: Int,
     val totalIngredients: Int,
     val currency: String,
+    val meaningfulAmount: Double = 0.01,
 ) {
     /**
      * True when enough of the dish was priced for the number to mean something:
@@ -38,9 +60,5 @@ data class RecipeCost(
      * rounding artefact such as a pinch of salt.
      */
     val isRepresentative: Boolean
-        get() = total >= MIN_TOTAL && matchedIngredients * 2 >= totalIngredients
-
-    private companion object {
-        const val MIN_TOTAL = 0.01
-    }
+        get() = total >= meaningfulAmount && matchedIngredients * 2 >= totalIngredients
 }

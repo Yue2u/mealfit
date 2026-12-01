@@ -10,12 +10,14 @@
     <string name="nav_profile">Профиль</string>
 
     <!-- Pantry -->
-    <string name="pantry_title">Ваша кладовая</string>
     <string name="pantry_subtitle">Добавьте то, что уже есть дома. Мы сопоставим продукты с рецептами и подскажем, что докупить.</string>
+    <string name="pantry_add_hint">Добавьте продукт, например яйца</string>
+    <string name="pantry_add_action">Добавить</string>
+    <string name="pantry_duplicate">%1$s уже есть в кладовой</string>
+    <string name="pantry_empty">Кладовая пуста. Добавьте несколько продуктов, чтобы увидеть подходящие рецепты.</string>
+    <string name="pantry_remove_item">Удалить %1$s</string>
 
     <!-- Discover -->
-    <string name="discover_title">Подбор блюд</string>
-    <string name="discover_subtitle">Сортировка по тому, что уже есть, по бюджету и времени готовки.</string>
     <string name="discover_search_hint">Поиск по блюду, кухне или категории</string>
     <string name="discover_empty">Пока ничего не сохранено. Подключитесь к интернету и попробуйте снова.</string>
 

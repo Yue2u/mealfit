@@ -10,12 +10,14 @@
     <string name="nav_profile">Profile</string>
 
     <!-- Pantry -->
-    <string name="pantry_title">Your pantry</string>
     <string name="pantry_subtitle">Add what you already have at home. We will match it against recipes and tell you what to buy.</string>
+    <string name="pantry_add_hint">Add an ingredient, e.g. eggs</string>
+    <string name="pantry_add_action">Add</string>
+    <string name="pantry_duplicate">%1$s is already in your pantry</string>
+    <string name="pantry_empty">Your pantry is empty. Add a few products to get recipe matches.</string>
+    <string name="pantry_remove_item">Remove %1$s</string>
 
     <!-- Discover -->
-    <string name="discover_title">Discover dishes</string>
-    <string name="discover_subtitle">Ranked by what you already own, your budget and cooking time.</string>
     <string name="discover_search_hint">Search dishes, cuisine or category</string>
     <string name="discover_empty">Nothing saved yet. Connect to the internet and try again.</string>
 

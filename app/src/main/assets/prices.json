@@ -1,0 +1,471 @@
+{
+  "version": 1,
+  "currency": "USD",
+  "note": "Approximate retail prices per kilogram in USD for generic products. Estimates for ranking, not quotes.",
+  "items": [
+    {
+      "name": "chicken",
+      "pricePerKg": 7.5,
+      "aliases": [
+        "chicken breast",
+        "chicken breasts",
+        "chicken thighs",
+        "chicken legs"
+      ]
+    },
+    {
+      "name": "beef",
+      "pricePerKg": 12.0,
+      "aliases": [
+        "ground beef",
+        "minced beef",
+        "steak"
+      ]
+    },
+    {
+      "name": "pork",
+      "pricePerKg": 9.0,
+      "aliases": [
+        "pork chops"
+      ]
+    },
+    {
+      "name": "lamb",
+      "pricePerKg": 16.0
+    },
+    {
+      "name": "salmon",
+      "pricePerKg": 22.0
+    },
+    {
+      "name": "tuna",
+      "pricePerKg": 18.0
+    },
+    {
+      "name": "shrimp",
+      "pricePerKg": 20.0,
+      "aliases": [
+        "prawns"
+      ]
+    },
+    {
+      "name": "fish",
+      "pricePerKg": 12.0
+    },
+    {
+      "name": "egg",
+      "pricePerKg": 5.5,
+      "aliases": [
+        "eggs"
+      ]
+    },
+    {
+      "name": "milk",
+      "pricePerKg": 1.2
+    },
+    {
+      "name": "butter",
+      "pricePerKg": 9.5
+    },
+    {
+      "name": "cream",
+      "pricePerKg": 6.0,
+      "aliases": [
+        "heavy cream",
+        "double cream",
+        "sour cream"
+      ]
+    },
+    {
+      "name": "cheese",
+      "pricePerKg": 12.5,
+      "aliases": [
+        "parmesan",
+        "cheddar",
+        "mozzarella"
+      ]
+    },
+    {
+      "name": "yogurt",
+      "pricePerKg": 4.0,
+      "aliases": [
+        "yoghurt",
+        "greek yogurt"
+      ]
+    },
+    {
+      "name": "flour",
+      "pricePerKg": 1.2,
+      "aliases": [
+        "plain flour",
+        "all purpose flour",
+        "self raising flour"
+      ]
+    },
+    {
+      "name": "sugar",
+      "pricePerKg": 1.2,
+      "aliases": [
+        "caster sugar",
+        "brown sugar",
+        "white sugar"
+      ]
+    },
+    {
+      "name": "rice",
+      "pricePerKg": 2.2,
+      "aliases": [
+        "white rice",
+        "sushi rice",
+        "basmati rice",
+        "long grain rice"
+      ]
+    },
+    {
+      "name": "pasta",
+      "pricePerKg": 2.5,
+      "aliases": [
+        "spaghetti",
+        "noodles",
+        "macaroni",
+        "penne"
+      ]
+    },
+    {
+      "name": "bread",
+      "pricePerKg": 4.0,
+      "aliases": [
+        "breadcrumbs",
+        "toast",
+        "baguette"
+      ]
+    },
+    {
+      "name": "potato",
+      "pricePerKg": 1.5,
+      "aliases": [
+        "potatoes"
+      ]
+    },
+    {
+      "name": "onion",
+      "pricePerKg": 1.3,
+      "aliases": [
+        "onions",
+        "red onion",
+        "white onion"
+      ]
+    },
+    {
+      "name": "spring onion",
+      "pricePerKg": 4.5,
+      "aliases": [
+        "spring onions",
+        "scallions"
+      ]
+    },
+    {
+      "name": "garlic",
+      "pricePerKg": 8.0,
+      "aliases": [
+        "garlic cloves",
+        "garlic clove"
+      ]
+    },
+    {
+      "name": "tomato",
+      "pricePerKg": 2.8,
+      "aliases": [
+        "tomatoes",
+        "cherry tomatoes",
+        "passata",
+        "tomato puree"
+      ]
+    },
+    {
+      "name": "cucumber",
+      "pricePerKg": 2.0
+    },
+    {
+      "name": "carrot",
+      "pricePerKg": 1.3,
+      "aliases": [
+        "carrots"
+      ]
+    },
+    {
+      "name": "bell pepper",
+      "pricePerKg": 4.5,
+      "aliases": [
+        "bell peppers",
+        "red pepper",
+        "green pepper",
+        "yellow pepper",
+        "capsicum"
+      ]
+    },
+    {
+      "name": "chilli",
+      "pricePerKg": 8.0,
+      "aliases": [
+        "chili",
+        "chillies",
+        "chilies",
+        "chilli pepper"
+      ]
+    },
+    {
+      "name": "mushroom",
+      "pricePerKg": 6.5,
+      "aliases": [
+        "mushrooms"
+      ]
+    },
+    {
+      "name": "spinach",
+      "pricePerKg": 5.0
+    },
+    {
+      "name": "lettuce",
+      "pricePerKg": 4.0
+    },
+    {
+      "name": "cabbage",
+      "pricePerKg": 1.5
+    },
+    {
+      "name": "broccoli",
+      "pricePerKg": 4.0
+    },
+    {
+      "name": "peas",
+      "pricePerKg": 3.5,
+      "aliases": [
+        "green peas"
+      ]
+    },
+    {
+      "name": "sweetcorn",
+      "pricePerKg": 2.5,
+      "aliases": [
+        "corn",
+        "sweet corn"
+      ]
+    },
+    {
+      "name": "beans",
+      "pricePerKg": 3.0,
+      "aliases": [
+        "black beans",
+        "kidney beans",
+        "baked beans"
+      ]
+    },
+    {
+      "name": "lentils",
+      "pricePerKg": 3.2
+    },
+    {
+      "name": "chickpeas",
+      "pricePerKg": 3.0,
+      "aliases": [
+        "chickpea",
+        "garbanzo beans"
+      ]
+    },
+    {
+      "name": "olive oil",
+      "pricePerKg": 11.0
+    },
+    {
+      "name": "vegetable oil",
+      "pricePerKg": 3.0,
+      "aliases": [
+        "sunflower oil",
+        "cooking oil",
+        "oil"
+      ]
+    },
+    {
+      "name": "sesame oil",
+      "pricePerKg": 9.0
+    },
+    {
+      "name": "soy sauce",
+      "pricePerKg": 5.0
+    },
+    {
+      "name": "mayonnaise",
+      "pricePerKg": 5.0
+    },
+    {
+      "name": "honey",
+      "pricePerKg": 9.0
+    },
+    {
+      "name": "vinegar",
+      "pricePerKg": 4.0,
+      "aliases": [
+        "rice vinegar",
+        "balsamic vinegar",
+        "white wine vinegar"
+      ]
+    },
+    {
+      "name": "lemon",
+      "pricePerKg": 3.5,
+      "aliases": [
+        "lemon juice",
+        "lime",
+        "lime juice"
+      ]
+    },
+    {
+      "name": "banana",
+      "pricePerKg": 1.6,
+      "aliases": [
+        "bananas"
+      ]
+    },
+    {
+      "name": "apple",
+      "pricePerKg": 3.0,
+      "aliases": [
+        "apples"
+      ]
+    },
+    {
+      "name": "orange",
+      "pricePerKg": 2.5,
+      "aliases": [
+        "oranges",
+        "orange juice"
+      ]
+    },
+    {
+      "name": "chocolate",
+      "pricePerKg": 12.0,
+      "aliases": [
+        "dark chocolate",
+        "cocoa",
+        "chocolate chips"
+      ]
+    },
+    {
+      "name": "coconut milk",
+      "pricePerKg": 6.0
+    },
+    {
+      "name": "stock",
+      "pricePerKg": 4.0,
+      "aliases": [
+        "chicken stock",
+        "beef stock",
+        "vegetable stock",
+        "bouillon"
+      ]
+    },
+    {
+      "name": "water",
+      "pricePerKg": 0.0
+    },
+    {
+      "name": "salt",
+      "pricePerKg": 0.6
+    },
+    {
+      "name": "black pepper",
+      "pricePerKg": 20.0,
+      "aliases": [
+        "pepper",
+        "white pepper"
+      ]
+    },
+    {
+      "name": "ginger",
+      "pricePerKg": 10.0,
+      "aliases": [
+        "ginger paste",
+        "fresh ginger"
+      ]
+    },
+    {
+      "name": "parsley",
+      "pricePerKg": 12.0
+    },
+    {
+      "name": "coriander",
+      "pricePerKg": 12.0,
+      "aliases": [
+        "cilantro",
+        "fresh coriander"
+      ]
+    },
+    {
+      "name": "basil",
+      "pricePerKg": 15.0
+    },
+    {
+      "name": "thyme",
+      "pricePerKg": 15.0,
+      "aliases": [
+        "rosemary",
+        "sage"
+      ]
+    },
+    {
+      "name": "oregano",
+      "pricePerKg": 12.0,
+      "aliases": [
+        "dried oregano"
+      ]
+    },
+    {
+      "name": "cinnamon",
+      "pricePerKg": 12.0
+    },
+    {
+      "name": "turmeric",
+      "pricePerKg": 10.0
+    },
+    {
+      "name": "raisins",
+      "pricePerKg": 7.0,
+      "aliases": [
+        "sultanas",
+        "currants"
+      ]
+    },
+    {
+      "name": "almonds",
+      "pricePerKg": 15.0,
+      "aliases": [
+        "almond",
+        "cashews",
+        "walnuts",
+        "nuts"
+      ]
+    },
+    {
+      "name": "peanut butter",
+      "pricePerKg": 8.0
+    },
+    {
+      "name": "zucchini",
+      "pricePerKg": 2.5,
+      "aliases": [
+        "courgette",
+        "courgettes",
+        "zucchinis"
+      ]
+    },
+    {
+      "name": "eggplant",
+      "pricePerKg": 3.5,
+      "aliases": [
+        "aubergine",
+        "aubergines"
+      ]
+    }
+  ]
+}

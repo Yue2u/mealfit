@@ -63,6 +63,53 @@ class MealEngineTest {
         assertTrue(ranked.first().missing.isNotEmpty())
     }
 
+    @Test
+    fun `budget keeps only recipes whose known cost fits`() {
+        val cheap = recipe("1", "Cheap", "eggs")
+        val pricey = recipe("2", "Pricey", "beef")
+        val costs = mapOf("1" to 1.5, "2" to 4.0)
+
+        val ranked = engine.rank(
+            recipes = listOf(cheap, pricey),
+            pantry = emptyList(),
+            budgetPerServing = 2.0,
+            costFor = { costs[it.id] },
+        )
+
+        assertEquals(listOf("Cheap"), ranked.map { it.recipe.name })
+        assertEquals(1.5, ranked.first().costPerServing!!, 0.001)
+    }
+
+    @Test
+    fun `recipes with unknown cost are dropped when a budget is active`() {
+        val known = recipe("1", "Known", "eggs")
+        val unknown = recipe("2", "Unknown", "wine")
+
+        val ranked = engine.rank(
+            recipes = listOf(known, unknown),
+            pantry = emptyList(),
+            budgetPerServing = 10.0,
+            costFor = { if (it.id == "1") 2.0 else null },
+        )
+
+        assertEquals(listOf("Known"), ranked.map { it.recipe.name })
+    }
+
+    @Test
+    fun `cheaper recipes come first at equal coverage`() {
+        val pricey = recipe("1", "Pricey", "eggs")
+        val cheap = recipe("2", "Cheap", "eggs")
+        val costs = mapOf("1" to 3.0, "2" to 1.0)
+
+        val ranked = engine.rank(
+            recipes = listOf(pricey, cheap),
+            pantry = listOf(pantry("eggs")),
+            costFor = { costs[it.id] },
+        )
+
+        assertEquals(listOf("Cheap", "Pricey"), ranked.map { it.recipe.name })
+    }
+
     private fun recipe(id: String, name: String, vararg ingredients: String) = Recipe(
         id = id,
         name = name,

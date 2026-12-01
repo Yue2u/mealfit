@@ -23,6 +23,11 @@
     <string name="discover_match_pantry">Match my pantry</string>
     <string name="discover_uses">Uses %1$d of %2$d</string>
     <string name="discover_nothing_to_buy">Nothing to buy</string>
+    <string name="discover_budget_label">Budget per serving (USD)</string>
+    <string name="discover_budget_hint">No limit</string>
+    <string name="discover_budget_clear">Clear budget</string>
+    <string name="discover_cost">≈ %1$s per serving</string>
+    <string name="discover_empty_budget">No dishes fit this budget. Raise it or clear the filter.</string>
 
     <!-- Recipe -->
     <string name="recipe_back">Back</string>
@@ -38,6 +43,9 @@
     <string name="recipe_nutrition_partial">Based on %1$d of %2$d ingredients</string>
     <string name="recipe_add_missing">Add missing to shopping list</string>
     <string name="recipe_added_to_shopping">Added to shopping list</string>
+    <string name="recipe_cost_title">Estimated cost</string>
+    <string name="recipe_cost_per_serving">%1$s per serving</string>
+    <string name="recipe_cost_partial">Based on %1$d of %2$d ingredients with known prices</string>
 
     <!-- Shopping -->
     <string name="shopping_empty">Your shopping list is empty. Open a recipe and add the missing ingredients.</string>
@@ -84,5 +92,10 @@
     <plurals name="shopping_item_count">
         <item quantity="one">%d item to buy</item>
         <item quantity="other">%d items to buy</item>
+    </plurals>
+
+    <plurals name="recipe_cost_total">
+        <item quantity="one">About %1$s for %2$d serving</item>
+        <item quantity="other">About %1$s for %2$d servings</item>
     </plurals>
 </resources>

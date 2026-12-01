@@ -12,11 +12,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -30,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,6 +42,7 @@ import coil3.compose.AsyncImage
 import com.mealfit.R
 import com.mealfit.data.network.DataError
 import com.mealfit.domain.matching.RankedRecipe
+import com.mealfit.ui.common.formatMoney
 
 @Composable
 fun DiscoverScreen(
@@ -48,6 +53,8 @@ fun DiscoverScreen(
     DiscoverContent(
         state = state,
         onQueryChange = viewModel::onQueryChange,
+        onBudgetChange = viewModel::onBudgetChange,
+        onClearBudget = viewModel::clearBudget,
         onTogglePantry = viewModel::togglePantryOnly,
         onRetry = viewModel::retry,
         onRecipeClick = onRecipeClick,
@@ -58,6 +65,8 @@ fun DiscoverScreen(
 private fun DiscoverContent(
     state: DiscoverUiState,
     onQueryChange: (String) -> Unit,
+    onBudgetChange: (String) -> Unit,
+    onClearBudget: () -> Unit,
     onTogglePantry: () -> Unit,
     onRetry: () -> Unit,
     onRecipeClick: (String) -> Unit,
@@ -90,6 +99,28 @@ private fun DiscoverContent(
             }
         }
 
+        item(key = "budget") {
+            OutlinedTextField(
+                value = state.budgetText,
+                onValueChange = onBudgetChange,
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                label = { Text(stringResource(R.string.discover_budget_label)) },
+                placeholder = { Text(stringResource(R.string.discover_budget_hint)) },
+                trailingIcon = {
+                    if (state.budgetText.isNotEmpty()) {
+                        IconButton(onClick = onClearBudget) {
+                            Icon(
+                                imageVector = Icons.Filled.Clear,
+                                contentDescription = stringResource(R.string.discover_budget_clear),
+                            )
+                        }
+                    }
+                },
+            )
+        }
+
         if (state.isRefreshing) {
             item(key = "progress") {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -105,7 +136,13 @@ private fun DiscoverContent(
         if (state.items.isEmpty() && !state.isRefreshing) {
             item(key = "empty") {
                 Text(
-                    text = stringResource(R.string.discover_empty),
+                    text = stringResource(
+                        if (state.budgetPerServing != null) {
+                            R.string.discover_empty_budget
+                        } else {
+                            R.string.discover_empty
+                        },
+                    ),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 24.dp),
@@ -160,6 +197,13 @@ private fun RecipeRow(
                     Text(
                         text = meta,
                         style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                ranked.costPerServing?.let { cost ->
+                    Text(
+                        text = stringResource(R.string.discover_cost, formatMoney(cost)),
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

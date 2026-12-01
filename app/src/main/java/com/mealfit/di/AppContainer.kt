@@ -4,6 +4,7 @@ import android.content.Context
 import com.mealfit.BuildConfig
 import com.mealfit.data.local.MealFitDatabase
 import com.mealfit.data.nutrition.NutritionRepository
+import com.mealfit.data.pricing.PriceRepository
 import com.mealfit.data.repository.PantryRepository
 import com.mealfit.data.repository.RecipeRepository
 import com.mealfit.data.repository.ShoppingRepository
@@ -66,5 +67,10 @@ class AppContainer(context: Context) {
 
     val shoppingRepository: ShoppingRepository = ShoppingRepository(
         dao = database.shoppingDao(),
+    )
+
+    val priceRepository: PriceRepository = PriceRepository(
+        context = context.applicationContext,
+        json = json,
     )
 }

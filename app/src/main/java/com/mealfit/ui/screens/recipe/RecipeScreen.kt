@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -43,6 +44,8 @@ import com.mealfit.domain.matching.RankedRecipe
 import com.mealfit.domain.model.Recipe
 import com.mealfit.domain.model.RecipeIngredient
 import com.mealfit.domain.nutrition.RecipeNutrition
+import com.mealfit.domain.pricing.RecipeCost
+import com.mealfit.ui.common.formatMoney
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 
@@ -91,6 +94,7 @@ private fun RecipeContent(
             recipe = state.recipe,
             ranked = state.ranked,
             nutrition = state.nutrition,
+            cost = state.cost,
             addedToShopping = state.addedToShopping,
             onAddMissing = onAddMissing,
             onBack = onBack,
@@ -103,6 +107,7 @@ private fun RecipeDetails(
     recipe: Recipe,
     ranked: RankedRecipe?,
     nutrition: RecipeNutrition?,
+    cost: RecipeCost?,
     addedToShopping: Boolean,
     onAddMissing: () -> Unit,
     onBack: () -> Unit,
@@ -160,6 +165,12 @@ private fun RecipeDetails(
         if (nutrition != null) {
             item(key = "nutrition") {
                 NutritionCard(nutrition = nutrition)
+            }
+        }
+
+        if (cost != null) {
+            item(key = "cost") {
+                CostCard(cost = cost)
             }
         }
 
@@ -354,6 +365,53 @@ private fun NutritionCard(nutrition: RecipeNutrition) {
                         R.string.recipe_nutrition_partial,
                         nutrition.matchedIngredients,
                         nutrition.totalIngredients,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CostCard(cost: RecipeCost) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.recipe_cost_title),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = stringResource(
+                    R.string.recipe_cost_per_serving,
+                    formatMoney(cost.perServing, cost.currency),
+                ),
+                style = MaterialTheme.typography.headlineSmall,
+            )
+            Text(
+                text = pluralStringResource(
+                    R.plurals.recipe_cost_total,
+                    cost.servings,
+                    formatMoney(cost.total, cost.currency),
+                    cost.servings,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (cost.matchedIngredients < cost.totalIngredients) {
+                Text(
+                    text = stringResource(
+                        R.string.recipe_cost_partial,
+                        cost.matchedIngredients,
+                        cost.totalIngredients,
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

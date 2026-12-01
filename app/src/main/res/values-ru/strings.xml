@@ -23,6 +23,11 @@
     <string name="discover_match_pantry">Только из кладовой</string>
     <string name="discover_uses">Есть %1$d из %2$d</string>
     <string name="discover_nothing_to_buy">Все продукты есть</string>
+    <string name="discover_budget_label">Бюджет на порцию (USD)</string>
+    <string name="discover_budget_hint">Без ограничения</string>
+    <string name="discover_budget_clear">Сбросить бюджет</string>
+    <string name="discover_cost">≈ %1$s за порцию</string>
+    <string name="discover_empty_budget">Ни одно блюдо не укладывается в бюджет. Увеличьте его или сбросьте фильтр.</string>
 
     <!-- Recipe -->
     <string name="recipe_back">Назад</string>
@@ -38,6 +43,9 @@
     <string name="recipe_nutrition_partial">Рассчитано по %1$d из %2$d ингредиентов</string>
     <string name="recipe_add_missing">Добавить недостающее в список покупок</string>
     <string name="recipe_added_to_shopping">Добавлено в список покупок</string>
+    <string name="recipe_cost_title">Примерная стоимость</string>
+    <string name="recipe_cost_per_serving">%1$s за порцию</string>
+    <string name="recipe_cost_partial">Учтено %1$d из %2$d ингредиентов с известной ценой</string>
 
     <!-- Shopping -->
     <string name="shopping_empty">Список покупок пуст. Откройте рецепт и добавьте недостающие ингредиенты.</string>
@@ -92,5 +100,12 @@
         <item quantity="few">%d продукта купить</item>
         <item quantity="many">%d продуктов купить</item>
         <item quantity="other">%d продукта купить</item>
+    </plurals>
+
+    <plurals name="recipe_cost_total">
+        <item quantity="one">Около %1$s на %2$d порцию</item>
+        <item quantity="few">Около %1$s на %2$d порции</item>
+        <item quantity="many">Около %1$s на %2$d порций</item>
+        <item quantity="other">Около %1$s на %2$d порции</item>
     </plurals>
 </resources>

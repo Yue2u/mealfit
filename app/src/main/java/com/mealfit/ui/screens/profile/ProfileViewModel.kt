@@ -39,6 +39,7 @@ data class ProfileUiState(
     val device: DeviceSpecs? = null,
     val recommendedModelId: String? = null,
     val canDownloadSelected: Boolean = true,
+    val wifiOnly: Boolean = true,
     val rates: CurrencyRates? = null,
     val ratesRefreshing: Boolean = false,
     val ratesError: String? = null,
@@ -55,6 +56,7 @@ private data class RegionUi(
 private data class ModelUi(
     val status: ModelStatus,
     val selected: ChefModel,
+    val wifiOnly: Boolean,
 )
 
 private data class RatesUi(
@@ -95,8 +97,9 @@ class ProfileViewModel(
     private val modelUi = combine(
         modelManager.status,
         modelManager.selected,
-    ) { status, selected ->
-        ModelUi(status, selected)
+        modelManager.wifiOnly,
+    ) { status, selected, wifiOnly ->
+        ModelUi(status, selected, wifiOnly)
     }
 
     private val ratesUi = combine(
@@ -124,6 +127,7 @@ class ProfileViewModel(
             device = modelManager.device,
             recommendedModelId = modelManager.recommended.id,
             canDownloadSelected = modelManager.fitsStorage(model.selected),
+            wifiOnly = model.wifiOnly,
             rates = rates.rates,
             ratesRefreshing = rates.refreshing,
             ratesError = rates.error,
@@ -172,6 +176,8 @@ class ProfileViewModel(
     }
 
     fun selectModel(model: ChefModel) = modelManager.select(model)
+
+    fun setWifiOnly(enabled: Boolean) = modelManager.setWifiOnly(enabled)
 
     fun downloadModel() = modelManager.download()
 

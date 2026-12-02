@@ -48,6 +48,17 @@ class ModelCatalogTest {
     }
 
     @Test
+    fun `every model is pinned to a revision and a checksum`() {
+        ModelCatalog.all.forEach { model ->
+            assertEquals(40, model.revision.length)
+            assertEquals(64, model.sha256.length)
+            assertTrue(model.sha256.all { it in "0123456789abcdefABCDEF" })
+            assertTrue(model.url.contains("/resolve/${model.revision}/"))
+            assertTrue(model.url.endsWith(model.remoteFileName))
+        }
+    }
+
+    @Test
     fun `bigger tiers need more memory`() {
         val sorted = ModelCatalog.all.sortedBy { it.tier.ordinal }
         assertEquals(sorted, sorted.sortedBy { it.minRamBytes })

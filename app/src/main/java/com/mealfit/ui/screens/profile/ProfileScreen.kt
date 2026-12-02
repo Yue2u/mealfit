@@ -2,6 +2,7 @@ package com.mealfit.ui.screens.profile
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -30,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -64,6 +66,11 @@ fun ProfileScreen(
         ActivityResultContracts.RequestPermission(),
         viewModel::onLocationResult,
     )
+    // The download itself continues without the notification permission; this
+    // only lets the foreground progress be visible in the shade.
+    val notificationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { viewModel.downloadModel() }
 
     ProfileContent(
         state = state,
@@ -82,7 +89,19 @@ fun ProfileScreen(
         },
         onMessageShown = viewModel::consumeMessage,
         onSelectModel = viewModel::selectModel,
-        onDownloadModel = viewModel::downloadModel,
+        onDownloadModel = {
+            val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS,
+                ) != PackageManager.PERMISSION_GRANTED
+            if (needsPermission) {
+                notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                viewModel.downloadModel()
+            }
+        },
+        onWifiOnlyChange = viewModel::setWifiOnly,
         onDeleteModel = viewModel::deleteModel,
         onRetryModel = viewModel::retryModel,
         onRefreshRates = viewModel::refreshRates,
@@ -98,6 +117,7 @@ private fun ProfileContent(
     onMessageShown: () -> Unit,
     onSelectModel: (ChefModel) -> Unit,
     onDownloadModel: () -> Unit,
+    onWifiOnlyChange: (Boolean) -> Unit,
     onDeleteModel: () -> Unit,
     onRetryModel: () -> Unit,
     onRefreshRates: () -> Unit,
@@ -211,6 +231,7 @@ private fun ProfileContent(
             state = state,
             onSelectModel = onSelectModel,
             onDownloadModel = onDownloadModel,
+            onWifiOnlyChange = onWifiOnlyChange,
             onDeleteModel = onDeleteModel,
             onRetryModel = onRetryModel,
         )
@@ -303,6 +324,7 @@ private fun ModelPickerCard(
     state: ProfileUiState,
     onSelectModel: (ChefModel) -> Unit,
     onDownloadModel: () -> Unit,
+    onWifiOnlyChange: (Boolean) -> Unit,
     onDeleteModel: () -> Unit,
     onRetryModel: () -> Unit,
 ) {
@@ -332,6 +354,21 @@ private fun ModelPickerCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.model_wifi_only),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(
+                    checked = state.wifiOnly,
+                    onCheckedChange = onWifiOnlyChange,
+                )
+            }
 
             state.models.forEach { model ->
                 val canRun = device?.let { model.fitsRam(it.totalRamBytes) } ?: true
@@ -371,6 +408,17 @@ private fun ModelPickerCard(
                             ),
                         )
                     }
+                }
+
+                is ModelStatus.Waiting -> {
+                    Text(
+                        text = stringResource(
+                            if (status.needsWifi) R.string.model_waiting_wifi
+                            else R.string.model_waiting_network,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
 
                 is ModelStatus.Downloading -> {

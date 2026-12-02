@@ -137,6 +137,16 @@
     <string name="profile_ai_needs_ram">Нужно %1$d ГБ RAM</string>
     <string name="profile_ai_no_space">Недостаточно свободного места для этой модели.</string>
     <string name="profile_ai_one_at_a_time">На диске хранится одна модель: при скачивании другой текущий файл удаляется.</string>
+    <string name="model_waiting_wifi">Ожидание Wi-Fi…</string>
+    <string name="model_waiting_network">Ожидание сети…</string>
+    <string name="model_wifi_only">Скачивать только по Wi-Fi</string>
+    <string name="model_notification_channel">Загрузка модели</string>
+    <string name="model_notification_title">Скачиваем %1$s</string>
+    <string name="model_notification_progress">%1$s из %2$s</string>
+    <string name="model_error_checksum">Загрузка повреждена. Попробуйте ещё раз.</string>
+    <string name="model_error_unknown">Неизвестная модель.</string>
+    <string name="model_error_ram">Недостаточно RAM для этой модели.</string>
+    <string name="model_error_storage">Недостаточно свободного места.</string>
     <string name="model_tier_lite_summary">Быстрая и маленькая. Хороша для коротких ответов и цифр, слабее в открытых вопросах.</string>
     <string name="model_tier_balanced_summary">Баланс: сильные общие ответы, быстро работает на CPU, нужно 8 ГБ RAM.</string>
     <string name="model_tier_quality_summary">Лучшие ответы, нужно 12 ГБ RAM и около 4 ГБ свободного места.</string>

@@ -14,6 +14,7 @@ import com.mealfit.data.repository.RecipeRepository
 import com.mealfit.data.repository.ShoppingRepository
 import com.mealfit.data.settings.SettingsRepository
 import com.mealfit.data.network.TheMealDbApi
+import androidx.work.WorkManager
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -97,7 +98,7 @@ class AppContainer(context: Context) {
 
     val modelManager: ModelManager = ModelManager(
         context = context.applicationContext,
-        client = okHttpClient,
+        workManager = WorkManager.getInstance(context.applicationContext),
     )
 
     val chefEngine: LocalChefEngine = LocalChefEngine(

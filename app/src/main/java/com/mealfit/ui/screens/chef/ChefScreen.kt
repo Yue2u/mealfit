@@ -252,6 +252,17 @@ private fun ModelCard(
                     }
                 }
 
+                is ModelStatus.Waiting -> {
+                    Text(
+                        text = stringResource(
+                            if (status.needsWifi) R.string.model_waiting_wifi
+                            else R.string.model_waiting_network,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
                 is ModelStatus.Downloading -> {
                     LinearProgressIndicator(
                         progress = { status.progress ?: 0f },

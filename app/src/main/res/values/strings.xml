@@ -137,6 +137,16 @@
     <string name="profile_ai_needs_ram">Needs %1$d GB RAM</string>
     <string name="profile_ai_no_space">Not enough free storage for this model.</string>
     <string name="profile_ai_one_at_a_time">Only one model is kept on disk; downloading another removes the current file.</string>
+    <string name="model_waiting_wifi">Waiting for Wi-Fi…</string>
+    <string name="model_waiting_network">Waiting for network…</string>
+    <string name="model_wifi_only">Download only on Wi-Fi</string>
+    <string name="model_notification_channel">Model download</string>
+    <string name="model_notification_title">Downloading %1$s</string>
+    <string name="model_notification_progress">%1$s of %2$s</string>
+    <string name="model_error_checksum">The download was corrupted. Try again.</string>
+    <string name="model_error_unknown">Unknown model.</string>
+    <string name="model_error_ram">Not enough RAM for this model.</string>
+    <string name="model_error_storage">Not enough free storage.</string>
     <string name="model_tier_lite_summary">Fast and tiny. Good for short answers and numbers, weak at open questions.</string>
     <string name="model_tier_balanced_summary">Balanced: strong general answers, fast on CPU, needs 8 GB RAM.</string>
     <string name="model_tier_quality_summary">Best answers, needs 12 GB RAM and about 4 GB of free storage.</string>

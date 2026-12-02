@@ -9,8 +9,10 @@ import com.mealfit.data.pricing.PriceRepository
 import com.mealfit.data.repository.RecipeRepository
 import com.mealfit.data.settings.SettingsRepository
 import com.mealfit.domain.ai.ChefEngineState
+import com.mealfit.domain.ai.ChefModel
 import com.mealfit.domain.ai.ChefPrompt
 import com.mealfit.domain.ai.HeuristicChef
+import com.mealfit.domain.ai.ModelCatalog
 import com.mealfit.domain.ai.ModelStatus
 import com.mealfit.domain.model.Recipe
 import com.mealfit.domain.nutrition.NutritionCalculator
@@ -45,6 +47,7 @@ data class ChefUiState(
     val input: String = "",
     val busy: Boolean = false,
     val model: ModelStatus = ModelStatus.Missing,
+    val modelSpec: ChefModel = ModelCatalog.lite,
     val engine: ChefEngineState = ChefEngineState(),
     val isReady: Boolean = false,
 )
@@ -63,6 +66,7 @@ private data class ChatState(
 
 private data class EngineUi(
     val model: ModelStatus,
+    val modelSpec: ChefModel,
     val engine: ChefEngineState,
 )
 
@@ -90,7 +94,8 @@ class ChefViewModel(
         repository.observeRecipe(recipeId),
         tables,
         settingsRepository.settings,
-    ) { recipe, tables, settings ->
+        priceRepository.rates,
+    ) { recipe, tables, settings, rates ->
         if (recipe == null || tables == null) {
             null
         } else {
@@ -99,7 +104,10 @@ class ChefViewModel(
                 nutrition = nutritionCalculator.perServing(recipe, tables.nutrition),
                 cost = priceCalculator.perServing(
                     recipe,
-                    tables.prices.localized(settings.region),
+                    tables.prices.localized(
+                        region = settings.region,
+                        rateOverride = rates?.rateFor(settings.region.currency),
+                    ),
                     tables.nutrition,
                 ),
             )
@@ -114,8 +122,12 @@ class ChefViewModel(
         ChatState(messages, input, busy)
     }
 
-    private val engineUi = combine(modelManager.status, chefEngine.state) { model, engine ->
-        EngineUi(model, engine)
+    private val engineUi = combine(
+        modelManager.status,
+        modelManager.selected,
+        chefEngine.state,
+    ) { model, modelSpec, engine ->
+        EngineUi(model, modelSpec, engine)
     }
 
     val uiState: StateFlow<ChefUiState> = combine(data, chat, engineUi) { data, chat, engine ->
@@ -125,6 +137,7 @@ class ChefViewModel(
             input = chat.input,
             busy = chat.busy,
             model = engine.model,
+            modelSpec = engine.modelSpec,
             engine = engine.engine,
             isReady = data != null,
         )
@@ -238,7 +251,7 @@ class ChefViewModel(
         }
     }
 
-    fun refreshModel() = modelManager.refresh()
+    fun refreshModel() = modelManager.download()
 
     override fun onCleared() {
         chefEngine.unload()

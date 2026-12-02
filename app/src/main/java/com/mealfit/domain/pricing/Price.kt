@@ -27,18 +27,21 @@ class PriceTable(
         ?.pricePerKg
 
     /**
-     * Converts the USD base table into a region: bundled exchange rate times
-     * the local grocery price level. Values stay estimates, not quotes.
+     * Converts the USD base table into a region: exchange rate times the local
+     * grocery price level. [rateOverride] is a fresher currency rate fetched
+     * online; the bundled rate stays the offline fallback. Values stay
+     * estimates, not quotes.
      */
-    fun localized(region: Region): PriceTable = PriceTable(
-        entries = entries.map { entry ->
-            entry.copy(
-                pricePerKg = entry.pricePerKg * region.currencyRate * region.priceFactor,
-            )
-        },
-        currency = region.currency,
-        meaningfulAmount = BASE_MEANINGFUL_AMOUNT * region.currencyRate * region.priceFactor,
-    )
+    fun localized(region: Region, rateOverride: Double? = null): PriceTable {
+        val rate = rateOverride?.takeIf { it > 0 } ?: region.currencyRate
+        return PriceTable(
+            entries = entries.map { entry ->
+                entry.copy(pricePerKg = entry.pricePerKg * rate * region.priceFactor)
+            },
+            currency = region.currency,
+            meaningfulAmount = BASE_MEANINGFUL_AMOUNT * rate * region.priceFactor,
+        )
+    }
 
     private companion object {
         const val BASE_MEANINGFUL_AMOUNT = 0.01

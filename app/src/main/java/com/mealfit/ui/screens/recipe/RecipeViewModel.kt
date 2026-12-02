@@ -61,8 +61,17 @@ class RecipeViewModel(
     private val localizedPricing = combine(
         pricing,
         settingsRepository.settings,
-    ) { context, settings ->
-        context?.let { PriceContext(it.nutrition, it.prices.localized(settings.region)) }
+        priceRepository.rates,
+    ) { context, settings, rates ->
+        context?.let {
+            PriceContext(
+                nutrition = it.nutrition,
+                prices = it.prices.localized(
+                    region = settings.region,
+                    rateOverride = rates?.rateFor(settings.region.currency),
+                ),
+            )
+        }
     }
 
     init {

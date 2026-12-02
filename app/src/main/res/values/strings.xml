@@ -120,8 +120,23 @@
     <string name="profile_message_denied">Location permission denied. Pick your region manually.</string>
     <string name="profile_message_unavailable">Couldn\'t detect a location. Pick your region manually.</string>
     <string name="profile_message_dismiss">Dismiss</string>
+    <string name="profile_prices_title">Prices for your region</string>
     <string name="profile_prices_note">Prices are approximate offline estimates, not shop quotes. Changing the region recalculates every dish.</string>
+    <string name="profile_prices_live">Live rate: 1 USD = %1$s %2$s</string>
+    <string name="profile_prices_bundled">Bundled rate: 1 USD = %1$s %2$s</string>
+    <string name="profile_prices_updated">Updated %1$s</string>
+    <string name="profile_prices_refresh">Refresh currency rate</string>
+    <string name="profile_prices_refreshing">Refreshing rate…</string>
+    <string name="profile_prices_failed">Couldn\'t refresh: %1$s</string>
+    <string name="profile_prices_level_note">The grocery price level is bundled for offline work; only the currency rate is refreshed online.</string>
     <string name="profile_ai_title">AI chef model</string>
+    <string name="profile_ai_device">Device: %1$d GB RAM · %2$d GB free</string>
+    <string name="profile_ai_choose">Pick the model for your chef. Bigger models understand more but need more RAM and a longer download.</string>
+    <string name="profile_ai_recommended">Recommended</string>
+    <string name="profile_ai_size">%1$s · %2$d+ GB RAM</string>
+    <string name="profile_ai_needs_ram">Needs %1$d GB RAM</string>
+    <string name="profile_ai_no_space">Not enough free storage for this model.</string>
+    <string name="profile_ai_one_at_a_time">Only one model is kept on disk; downloading another removes the current file.</string>
     <string name="profile_ai_missing">Not installed. The offline chef still answers from recipe data.</string>
     <string name="profile_ai_download">Download model (%1$s)</string>
     <string name="profile_ai_downloading">Downloading %1$s of %2$s</string>

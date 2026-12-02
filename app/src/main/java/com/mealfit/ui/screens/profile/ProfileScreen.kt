@@ -4,16 +4,20 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -24,12 +28,15 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -38,10 +45,13 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mealfit.R
-import com.mealfit.domain.ai.ModelSpec
+import com.mealfit.domain.ai.ChefModel
 import com.mealfit.domain.ai.ModelStatus
 import com.mealfit.domain.location.Region
 import com.mealfit.ui.common.rememberFileSize
+import java.text.DateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun ProfileScreen(
@@ -70,9 +80,11 @@ fun ProfileScreen(
             }
         },
         onMessageShown = viewModel::consumeMessage,
+        onSelectModel = viewModel::selectModel,
         onDownloadModel = viewModel::downloadModel,
         onDeleteModel = viewModel::deleteModel,
         onRetryModel = viewModel::retryModel,
+        onRefreshRates = viewModel::refreshRates,
     )
 }
 
@@ -83,9 +95,11 @@ private fun ProfileContent(
     onCitySelected: (String) -> Unit,
     onDetect: () -> Unit,
     onMessageShown: () -> Unit,
+    onSelectModel: (ChefModel) -> Unit,
     onDownloadModel: () -> Unit,
     onDeleteModel: () -> Unit,
     onRetryModel: () -> Unit,
+    onRefreshRates: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -187,52 +201,168 @@ private fun ProfileContent(
             }
         }
 
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = stringResource(R.string.profile_prices_note),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(16.dp),
-            )
-        }
+        PricesCard(
+            state = state,
+            onRefreshRates = onRefreshRates,
+        )
 
-        ModelCard(
-            status = state.model,
-            onDownload = onDownloadModel,
-            onRetry = onRetryModel,
-            onDelete = onDeleteModel,
+        ModelPickerCard(
+            state = state,
+            onSelectModel = onSelectModel,
+            onDownloadModel = onDownloadModel,
+            onDeleteModel = onDeleteModel,
+            onRetryModel = onRetryModel,
         )
     }
 }
 
 @Composable
-private fun ModelCard(
-    status: ModelStatus,
-    onDownload: () -> Unit,
-    onRetry: () -> Unit,
-    onDelete: () -> Unit,
+private fun PricesCard(
+    state: ProfileUiState,
+    onRefreshRates: () -> Unit,
 ) {
+    val region = state.region
+    val liveRate = region?.let { state.rates?.rateFor(it.currency) }
+    val rate = liveRate ?: region?.currencyRate ?: 1.0
+    val rateText = String.format(Locale.getDefault(), "%.2f", rate)
+    val updatedText = state.rates?.fetchedAtEpochMillis
+        ?.takeIf { it > 0 }
+        ?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it)) }
+
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = stringResource(R.string.profile_ai_title),
+                text = stringResource(R.string.profile_prices_title),
                 style = MaterialTheme.typography.titleMedium,
             )
-            when (status) {
-                is ModelStatus.Missing -> {
+            Text(
+                text = stringResource(R.string.profile_prices_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (region != null) {
+                Text(
+                    text = stringResource(
+                        if (liveRate != null) R.string.profile_prices_live
+                        else R.string.profile_prices_bundled,
+                        rateText,
+                        region.currency,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                updatedText?.let {
                     Text(
-                        text = stringResource(R.string.profile_ai_missing),
+                        text = stringResource(R.string.profile_prices_updated, it),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Button(onClick = onDownload, modifier = Modifier.fillMaxWidth()) {
+                }
+            }
+            Button(
+                onClick = onRefreshRates,
+                enabled = !state.ratesRefreshing,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                if (state.ratesRefreshing) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                    Spacer(modifier = Modifier.size(8.dp))
+                }
+                Text(
+                    text = stringResource(
+                        if (state.ratesRefreshing) R.string.profile_prices_refreshing
+                        else R.string.profile_prices_refresh,
+                    ),
+                )
+            }
+            state.ratesError?.let { error ->
+                Text(
+                    text = stringResource(R.string.profile_prices_failed, error),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            Text(
+                text = stringResource(R.string.profile_prices_level_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ModelPickerCard(
+    state: ProfileUiState,
+    onSelectModel: (ChefModel) -> Unit,
+    onDownloadModel: () -> Unit,
+    onDeleteModel: () -> Unit,
+    onRetryModel: () -> Unit,
+) {
+    val device = state.device
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.profile_ai_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            device?.let {
+                Text(
+                    text = stringResource(
+                        R.string.profile_ai_device,
+                        it.ramGb,
+                        it.freeStorageGb,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                text = stringResource(R.string.profile_ai_choose),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            state.models.forEach { model ->
+                val canRun = device?.let { model.fitsRam(it.totalRamBytes) } ?: true
+                ModelRow(
+                    model = model,
+                    selected = model.id == state.modelSpec.id,
+                    recommended = model.id == state.recommendedModelId,
+                    canRun = canRun,
+                    onSelect = { onSelectModel(model) },
+                )
+            }
+
+            when (val status = state.model) {
+                is ModelStatus.Missing -> {
+                    val hasSpace = state.canDownloadSelected
+                    val hasRam = device?.let { state.modelSpec.fitsRam(it.totalRamBytes) } ?: true
+                    if (!hasSpace) {
+                        Text(
+                            text = stringResource(R.string.profile_ai_no_space),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                    Button(
+                        onClick = onDownloadModel,
+                        enabled = hasSpace && hasRam,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
                         Text(
                             text = stringResource(
                                 R.string.profile_ai_download,
-                                rememberFileSize(ModelSpec.SIZE_BYTES),
+                                rememberFileSize(state.modelSpec.sizeBytes),
                             ),
                         )
                     }
@@ -257,13 +387,13 @@ private fun ModelCard(
                     Text(
                         text = stringResource(
                             R.string.profile_ai_ready,
-                            ModelSpec.DISPLAY_NAME,
+                            state.modelSpec.displayName,
                             rememberFileSize(status.sizeBytes),
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
-                    OutlinedButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = onDeleteModel, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.profile_ai_delete))
                     }
                 }
@@ -274,9 +404,108 @@ private fun ModelCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
-                    Button(onClick = onRetry, modifier = Modifier.fillMaxWidth()) {
+                    Button(onClick = onRetryModel, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.chef_model_retry))
                     }
+                }
+            }
+
+            Text(
+                text = stringResource(R.string.profile_ai_one_at_a_time),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ModelRow(
+    model: ChefModel,
+    selected: Boolean,
+    recommended: Boolean,
+    canRun: Boolean,
+    onSelect: () -> Unit,
+) {
+    val border = if (selected) {
+        Modifier.border(
+            width = 2.dp,
+            color = MaterialTheme.colorScheme.primary,
+            shape = RoundedCornerShape(16.dp),
+        )
+    } else {
+        Modifier
+    }
+    Surface(
+        onClick = onSelect,
+        enabled = canRun,
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+        },
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(border),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RadioButton(
+                selected = selected,
+                onClick = onSelect,
+                enabled = canRun,
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = model.displayName,
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    if (recommended) {
+                        Text(
+                            text = stringResource(R.string.profile_ai_recommended),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .background(
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    shape = RoundedCornerShape(50),
+                                )
+                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                    }
+                }
+                Text(
+                    text = stringResource(
+                        R.string.profile_ai_size,
+                        rememberFileSize(model.sizeBytes),
+                        model.minRamGb,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = model.summary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (!canRun) {
+                    Text(
+                        text = stringResource(R.string.profile_ai_needs_ram, model.minRamGb),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
                 }
             }
         }

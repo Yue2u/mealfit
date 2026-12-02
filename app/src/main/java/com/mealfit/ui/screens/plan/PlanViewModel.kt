@@ -52,11 +52,15 @@ class PlanViewModel(
     private val context = combine(
         pricing,
         settingsRepository.settings,
-    ) { context, settings ->
+        priceRepository.rates,
+    ) { context, settings, rates ->
         context?.let {
             PlanContext(
                 nutrition = it.nutrition,
-                prices = it.prices.localized(settings.region),
+                prices = it.prices.localized(
+                    region = settings.region,
+                    rateOverride = rates?.rateFor(settings.region.currency),
+                ),
                 currency = settings.region.currency,
                 defaultBudget = settings.weeklyBudget,
             )

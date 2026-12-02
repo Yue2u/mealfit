@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mealfit.R
-import com.mealfit.domain.ai.ModelSpec
+import com.mealfit.domain.ai.ChefModel
 import com.mealfit.domain.ai.ModelStatus
 import com.mealfit.ui.common.rememberFileSize
 
@@ -123,6 +123,7 @@ private fun ChefContent(
 
         ModelCard(
             status = state.model,
+            modelSpec = state.modelSpec,
             loading = state.engine.loading,
             error = state.engine.error,
             onDownload = onDownload,
@@ -209,6 +210,7 @@ private fun ChefContent(
 @Composable
 private fun ModelCard(
     status: ModelStatus,
+    modelSpec: ChefModel,
     loading: Boolean,
     error: String?,
     onDownload: () -> Unit,
@@ -228,6 +230,11 @@ private fun ModelCard(
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Text(
+                text = modelSpec.displayName,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             when (status) {
                 is ModelStatus.Missing -> {
                     Text(
@@ -239,7 +246,7 @@ private fun ModelCard(
                         Text(
                             text = stringResource(
                                 R.string.chef_model_download,
-                                rememberFileSize(ModelSpec.SIZE_BYTES),
+                                rememberFileSize(modelSpec.sizeBytes),
                             ),
                         )
                     }

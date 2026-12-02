@@ -77,6 +77,7 @@ class AppContainer(context: Context) {
     val priceRepository: PriceRepository = PriceRepository(
         context = context.applicationContext,
         json = json,
+        client = okHttpClient,
     )
 
     val regionRepository: RegionRepository = RegionRepository(

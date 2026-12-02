@@ -31,6 +31,31 @@ class PriceLocalizationTest {
     }
 
     @Test
+    fun `uses a live currency rate over the bundled one`() {
+        val base = PriceTable(
+            entries = listOf(PriceEntry("chicken", pricePerKg = 10.0)),
+            currency = "USD",
+        )
+
+        val localized = base.localized(eu, rateOverride = 2.0)
+
+        assertEquals(21.0, localized.pricePerKg("chicken")!!, 0.001)
+        assertEquals("EUR", localized.currency)
+    }
+
+    @Test
+    fun `ignores an invalid live rate`() {
+        val base = PriceTable(
+            entries = listOf(PriceEntry("chicken", pricePerKg = 10.0)),
+            currency = "USD",
+        )
+
+        val localized = base.localized(eu, rateOverride = 0.0)
+
+        assertEquals(9.66, localized.pricePerKg("chicken")!!, 0.001)
+    }
+
+    @Test
     fun `keeps the base table untouched`() {
         val base = PriceTable(
             entries = listOf(PriceEntry("chicken", pricePerKg = 10.0)),

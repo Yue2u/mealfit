@@ -120,8 +120,23 @@
     <string name="profile_message_denied">Доступ к геолокации не выдан. Выберите регион вручную.</string>
     <string name="profile_message_unavailable">Не удалось определить местоположение. Выберите регион вручную.</string>
     <string name="profile_message_dismiss">Скрыть</string>
+    <string name="profile_prices_title">Цены для вашего региона</string>
     <string name="profile_prices_note">Цены — приблизительная офлайн-оценка, а не чеки из магазина. При смене региона все блюда пересчитываются.</string>
+    <string name="profile_prices_live">Актуальный курс: 1 USD = %1$s %2$s</string>
+    <string name="profile_prices_bundled">Встроенный курс: 1 USD = %1$s %2$s</string>
+    <string name="profile_prices_updated">Обновлено %1$s</string>
+    <string name="profile_prices_refresh">Обновить курс</string>
+    <string name="profile_prices_refreshing">Обновляем курс…</string>
+    <string name="profile_prices_failed">Не удалось обновить: %1$s</string>
+    <string name="profile_prices_level_note">Уровень продуктовых цен зашит в приложение для офлайна; по сети обновляется только курс валют.</string>
     <string name="profile_ai_title">ИИ-модель шефа</string>
+    <string name="profile_ai_device">Устройство: %1$d ГБ RAM · %2$d ГБ свободно</string>
+    <string name="profile_ai_choose">Выберите модель для шефа. Крупные понимают лучше, но требуют больше памяти и дольше скачиваются.</string>
+    <string name="profile_ai_recommended">Рекомендуем</string>
+    <string name="profile_ai_size">%1$s · от %2$d ГБ RAM</string>
+    <string name="profile_ai_needs_ram">Нужно %1$d ГБ RAM</string>
+    <string name="profile_ai_no_space">Недостаточно свободного места для этой модели.</string>
+    <string name="profile_ai_one_at_a_time">На диске хранится одна модель: при скачивании другой текущий файл удаляется.</string>
     <string name="profile_ai_missing">Не установлена. Офлайн-шеф всё равно отвечает по данным рецептов.</string>
     <string name="profile_ai_download">Скачать модель (%1$s)</string>
     <string name="profile_ai_downloading">Скачано %1$s из %2$s</string>

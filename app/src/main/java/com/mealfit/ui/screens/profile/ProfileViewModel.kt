@@ -5,10 +5,14 @@ import androidx.lifecycle.viewModelScope
 import com.mealfit.data.ai.ModelManager
 import com.mealfit.data.location.LocationRepository
 import com.mealfit.data.location.RegionRepository
+import com.mealfit.data.pricing.PriceRepository
 import com.mealfit.data.settings.SettingsRepository
-import com.mealfit.domain.ai.ModelSpec
+import com.mealfit.domain.ai.ChefModel
+import com.mealfit.domain.ai.DeviceSpecs
+import com.mealfit.domain.ai.ModelCatalog
 import com.mealfit.domain.ai.ModelStatus
 import com.mealfit.domain.location.Region
+import com.mealfit.domain.pricing.CurrencyRates
 import com.mealfit.ui.appViewModelFactory
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -30,6 +34,33 @@ data class ProfileUiState(
     val detecting: Boolean = false,
     val message: ProfileMessage? = null,
     val model: ModelStatus = ModelStatus.Missing,
+    val modelSpec: ChefModel = ModelCatalog.lite,
+    val models: List<ChefModel> = ModelCatalog.all,
+    val device: DeviceSpecs? = null,
+    val recommendedModelId: String? = null,
+    val canDownloadSelected: Boolean = true,
+    val rates: CurrencyRates? = null,
+    val ratesRefreshing: Boolean = false,
+    val ratesError: String? = null,
+)
+
+private data class RegionUi(
+    val region: Region?,
+    val city: String,
+    val regions: List<Region>,
+    val detecting: Boolean,
+    val message: ProfileMessage?,
+)
+
+private data class ModelUi(
+    val status: ModelStatus,
+    val selected: ChefModel,
+)
+
+private data class RatesUi(
+    val rates: CurrencyRates?,
+    val refreshing: Boolean,
+    val error: String?,
 )
 
 class ProfileViewModel(
@@ -37,26 +68,65 @@ class ProfileViewModel(
     private val locationRepository: LocationRepository,
     regionRepository: RegionRepository,
     private val modelManager: ModelManager,
+    private val priceRepository: PriceRepository,
 ) : ViewModel() {
 
     private val regions = MutableStateFlow<List<Region>>(emptyList())
     private val detecting = MutableStateFlow(false)
     private val message = MutableStateFlow<ProfileMessage?>(null)
+    private val ratesRefreshing = MutableStateFlow(false)
+    private val ratesError = MutableStateFlow<String?>(null)
 
-    val uiState: StateFlow<ProfileUiState> = combine(
+    private val regionUi = combine(
         settingsRepository.settings,
         regions,
         detecting,
         message,
-        modelManager.status,
-    ) { settings, regions, detecting, message, model ->
-        ProfileUiState(
+    ) { settings, regions, detecting, message ->
+        RegionUi(
             region = settings.region,
             city = settings.city,
             regions = regions,
             detecting = detecting,
             message = message,
-            model = model,
+        )
+    }
+
+    private val modelUi = combine(
+        modelManager.status,
+        modelManager.selected,
+    ) { status, selected ->
+        ModelUi(status, selected)
+    }
+
+    private val ratesUi = combine(
+        priceRepository.rates,
+        ratesRefreshing,
+        ratesError,
+    ) { rates, refreshing, error ->
+        RatesUi(rates, refreshing, error)
+    }
+
+    val uiState: StateFlow<ProfileUiState> = combine(
+        regionUi,
+        modelUi,
+        ratesUi,
+    ) { region, model, rates ->
+        ProfileUiState(
+            region = region.region,
+            city = region.city,
+            regions = region.regions,
+            detecting = region.detecting,
+            message = region.message,
+            model = model.status,
+            modelSpec = model.selected,
+            models = modelManager.models,
+            device = modelManager.device,
+            recommendedModelId = modelManager.recommended.id,
+            canDownloadSelected = modelManager.fitsStorage(model.selected),
+            rates = rates.rates,
+            ratesRefreshing = rates.refreshing,
+            ratesError = rates.error,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -101,13 +171,25 @@ class ProfileViewModel(
         message.value = null
     }
 
+    fun selectModel(model: ChefModel) = modelManager.select(model)
+
     fun downloadModel() = modelManager.download()
 
     fun deleteModel() = modelManager.delete()
 
-    fun retryModel() = modelManager.refresh()
+    fun retryModel() = modelManager.download()
 
-    val modelDisplayName: String get() = ModelSpec.DISPLAY_NAME
+    fun refreshRates() {
+        if (ratesRefreshing.value) return
+        viewModelScope.launch {
+            ratesRefreshing.value = true
+            ratesError.value = null
+            priceRepository.refreshRates().onFailure { error ->
+                ratesError.value = error.message
+            }
+            ratesRefreshing.value = false
+        }
+    }
 
     companion object {
         val Factory = appViewModelFactory { container ->
@@ -116,6 +198,7 @@ class ProfileViewModel(
                 locationRepository = container.locationRepository,
                 regionRepository = container.regionRepository,
                 modelManager = container.modelManager,
+                priceRepository = container.priceRepository,
             )
         }
     }

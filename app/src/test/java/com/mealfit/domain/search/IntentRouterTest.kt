@@ -41,6 +41,35 @@ class IntentRouterTest {
     }
 
     @Test
+    fun `parses time, calories and protein filters`() {
+        val filters = router.route("high protein chicken under 30 min under 500 kcal")
+
+        assertEquals(25.0, filters.minProteinPerServing!!, 0.001)
+        assertEquals(30, filters.maxMinutes)
+        assertEquals(500, filters.maxKcalPerServing)
+        assertNull(filters.maxCostPerServing)
+        assertEquals("chicken", filters.query)
+    }
+
+    @Test
+    fun `parses explicit protein grams`() {
+        val filters = router.route("chicken 40g protein 600 kcal")
+
+        assertEquals(40.0, filters.minProteinPerServing!!, 0.001)
+        assertEquals(600, filters.maxKcalPerServing)
+        assertEquals("chicken", filters.query)
+    }
+
+    @Test
+    fun `does not treat a time limit as a price`() {
+        val filters = router.route("pasta under 25 minutes")
+
+        assertEquals(25, filters.maxMinutes)
+        assertNull(filters.maxCostPerServing)
+        assertEquals("pasta", filters.query)
+    }
+
+    @Test
     fun `plain search stays a plain search`() {
         val filters = router.route("chicken")
 

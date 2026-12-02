@@ -12,6 +12,7 @@ import com.mealfit.data.settings.SettingsRepository
 import com.mealfit.domain.matching.MealEngine
 import com.mealfit.domain.matching.RankedRecipe
 import com.mealfit.domain.nutrition.NutritionCalculator
+import com.mealfit.domain.nutrition.NutritionFacts
 import com.mealfit.domain.nutrition.NutritionTable
 import com.mealfit.domain.pricing.PriceCalculator
 import com.mealfit.domain.pricing.PriceTable
@@ -19,7 +20,9 @@ import com.mealfit.domain.search.Allergen
 import com.mealfit.domain.search.Diet
 import com.mealfit.domain.search.IntentRouter
 import com.mealfit.domain.search.MealFilters
+import com.mealfit.domain.search.RecipeTimeEstimator
 import com.mealfit.ui.appViewModelFactory
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +32,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -38,6 +42,9 @@ import kotlin.math.roundToInt
 data class DiscoverUiState(
     val query: String = "",
     val budgetText: String = "",
+    val maxMinutesText: String = "",
+    val maxKcalText: String = "",
+    val minProteinText: String = "",
     val items: List<RankedRecipe> = emptyList(),
     val pantrySize: Int = 0,
     val onlyPantry: Boolean = false,
@@ -54,6 +61,9 @@ private data class RankedData(
     val pantrySize: Int,
     val onlyPantry: Boolean,
     val budgetText: String,
+    val maxMinutesText: String,
+    val maxKcalText: String,
+    val minProteinText: String,
     val budgetPerServing: Double?,
     val filters: MealFilters,
     val kcalByRecipe: Map<String, Int>,
@@ -71,6 +81,13 @@ private data class PricingContext(
     val prices: PriceTable,
 )
 
+private data class ManualFilters(
+    val budget: String = "",
+    val maxMinutes: String = "",
+    val maxKcal: String = "",
+    val minProtein: String = "",
+)
+
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class DiscoverViewModel(
     private val repository: RecipeRepository,
@@ -84,9 +101,10 @@ class DiscoverViewModel(
     private val calculator = PriceCalculator()
     private val nutritionCalculator = NutritionCalculator()
     private val router = IntentRouter()
+    private val factsCache = mutableMapOf<String, NutritionFacts?>()
 
     private val query = MutableStateFlow("")
-    private val budgetText = MutableStateFlow("")
+    private val manualFilters = MutableStateFlow(ManualFilters())
     private val onlyPantry = MutableStateFlow(false)
     private val isRefreshing = MutableStateFlow(false)
     private val error = MutableStateFlow<DataError?>(null)
@@ -135,19 +153,36 @@ class DiscoverViewModel(
         routed.flatMapLatest { repository.observeRecipes(it.query) },
         pantryRepository.observeItems(),
         constraints,
-        budgetText,
+        manualFilters,
         localizedPricing,
-    ) { recipes, pantry, constraints, budget, context ->
+    ) { recipes, pantry, constraints, manual, context ->
         val filters = constraints.filters
         val effectiveDiet = if (filters.diet != Diet.Any) filters.diet else constraints.diet
+        val maxMinutes = manual.maxMinutes.toIntOrNull() ?: filters.maxMinutes
+        val maxKcal = manual.maxKcal.toIntOrNull() ?: filters.maxKcalPerServing
+        val minProtein = manual.minProtein.replace(',', '.').toDoubleOrNull()
+            ?: filters.minProteinPerServing
+        val facts = if (context == null) {
+            emptyMap()
+        } else {
+            recipes.associate { recipe ->
+                recipe.id to factsCache.getOrPut(recipe.id) {
+                    nutritionCalculator.perServing(recipe, context.nutrition)?.perServing
+                }
+            }
+        }
         val visible = recipes.filter { recipe ->
             val cuisineMatches = filters.cuisine == null ||
                 recipe.area?.equals(filters.cuisine, ignoreCase = true) == true
+            val factsForRecipe = facts[recipe.id]
             cuisineMatches &&
                 effectiveDiet.allows(recipe) &&
-                constraints.allergies.none { it.matches(recipe) }
+                constraints.allergies.none { it.matches(recipe) } &&
+                (maxMinutes == null || RecipeTimeEstimator.minutes(recipe) <= maxMinutes) &&
+                (maxKcal == null || (factsForRecipe?.kcal?.let { it <= maxKcal } == true)) &&
+                (minProtein == null || (factsForRecipe?.protein?.let { it >= minProtein } == true))
         }
-        val budgetPerServing = budget.toBudgetOrNull() ?: filters.maxCostPerServing
+        val budgetPerServing = manual.budget.toBudgetOrNull() ?: filters.maxCostPerServing
         val costs = if (context == null) {
             emptyMap()
         } else {
@@ -168,23 +203,17 @@ class DiscoverViewModel(
             ),
             pantrySize = pantry.size,
             onlyPantry = constraints.onlyPantry,
-            budgetText = budget,
+            budgetText = manual.budget,
+            maxMinutesText = manual.maxMinutes,
+            maxKcalText = manual.maxKcal,
+            minProteinText = manual.minProtein,
             budgetPerServing = budgetPerServing,
             filters = filters,
-            kcalByRecipe = if (context == null) {
-                emptyMap()
-            } else {
-                visible.mapNotNull { recipe ->
-                    nutritionCalculator
-                        .perServing(recipe, context.nutrition)
-                        ?.perServing
-                        ?.kcal
-                        ?.roundToInt()
-                        ?.let { recipe.id to it }
-                }.toMap()
-            },
+            kcalByRecipe = visible.mapNotNull { recipe ->
+                facts[recipe.id]?.kcal?.roundToInt()?.let { recipe.id to it }
+            }.toMap(),
         )
-    }
+    }.flowOn(Dispatchers.Default)
 
     val uiState: StateFlow<DiscoverUiState> = combine(
         ranked,
@@ -196,6 +225,9 @@ class DiscoverViewModel(
         DiscoverUiState(
             query = query,
             budgetText = data.budgetText,
+            maxMinutesText = data.maxMinutesText,
+            maxKcalText = data.maxKcalText,
+            minProteinText = data.minProteinText,
             items = data.items,
             pantrySize = data.pantrySize,
             onlyPantry = data.onlyPantry,
@@ -238,11 +270,33 @@ class DiscoverViewModel(
     }
 
     fun onBudgetChange(value: String) {
-        budgetText.value = value
+        manualFilters.value = manualFilters.value.copy(budget = value)
     }
 
     fun clearBudget() {
-        budgetText.value = ""
+        manualFilters.value = manualFilters.value.copy(budget = "")
+    }
+
+    fun onMaxMinutesChange(value: String) {
+        manualFilters.value = manualFilters.value.copy(maxMinutes = value.filter(Char::isDigit).take(3))
+    }
+
+    fun onMaxKcalChange(value: String) {
+        manualFilters.value = manualFilters.value.copy(maxKcal = value.filter(Char::isDigit).take(4))
+    }
+
+    fun onMinProteinChange(value: String) {
+        manualFilters.value = manualFilters.value.copy(
+            minProtein = value.filter { it.isDigit() || it == '.' || it == ',' }.take(6),
+        )
+    }
+
+    fun clearNutritionFilters() {
+        manualFilters.value = manualFilters.value.copy(
+            maxMinutes = "",
+            maxKcal = "",
+            minProtein = "",
+        )
     }
 
     fun togglePantryOnly() {
@@ -251,6 +305,7 @@ class DiscoverViewModel(
 
     fun clearFilters() {
         query.value = routed.value.query
+        manualFilters.value = ManualFilters()
     }
 
     fun retry() {

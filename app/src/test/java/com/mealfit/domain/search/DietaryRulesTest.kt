@@ -22,6 +22,7 @@ class DietaryRulesTest {
     @Test
     fun `vegetarian rejects meat`() {
         assertFalse(DietaryRules(diet = Diet.Vegetarian).allows(recipe("chicken breast", "rice")))
+        assertFalse(DietaryRules(diet = Diet.Vegetarian).allows(recipe("roast pork", "rice")))
         assertTrue(DietaryRules(diet = Diet.Vegetarian).allows(recipe("chickpeas", "rice")))
     }
 

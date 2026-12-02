@@ -12,11 +12,13 @@ enum class Diet {
     fun allows(recipe: Recipe): Boolean {
         if (this == Any) return true
         val hasMeat = recipe.ingredients.any { ingredient ->
-            MEAT.any { key -> IngredientMatcher.matches(key, ingredient.name) }
+            val tokens = IngredientMatcher.tokens(ingredient.name)
+            MEAT.any { key -> key in tokens }
         }
         if (this == Vegetarian) return !hasMeat
         val hasAnimalProduct = hasMeat || recipe.ingredients.any { ingredient ->
-            ANIMAL_PRODUCTS.any { key -> IngredientMatcher.matches(key, ingredient.name) }
+            val tokens = IngredientMatcher.tokens(ingredient.name)
+            ANIMAL_PRODUCTS.any { key -> key in tokens }
         }
         return !hasAnimalProduct
     }
@@ -35,7 +37,15 @@ data class MealFilters(
     val cuisine: String? = null,
     val diet: Diet = Diet.Any,
     val maxCostPerServing: Double? = null,
+    val maxMinutes: Int? = null,
+    val maxKcalPerServing: Int? = null,
+    val minProteinPerServing: Double? = null,
 ) {
     val hasFilters: Boolean
-        get() = cuisine != null || diet != Diet.Any || maxCostPerServing != null
+        get() = cuisine != null ||
+            diet != Diet.Any ||
+            maxCostPerServing != null ||
+            maxMinutes != null ||
+            maxKcalPerServing != null ||
+            minProteinPerServing != null
 }

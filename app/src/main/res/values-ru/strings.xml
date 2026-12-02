@@ -26,6 +26,13 @@
     <string name="discover_budget_label">Бюджет на порцию (%1$s)</string>
     <string name="discover_budget_hint">Без ограничения</string>
     <string name="discover_budget_clear">Сбросить бюджет</string>
+    <string name="discover_max_time">Макс. время, мин (≈)</string>
+    <string name="discover_max_kcal">Макс. ккал / порция</string>
+    <string name="discover_min_protein">Мин. белка / порция, г</string>
+    <string name="discover_time_note">Время приготовления оценивается по инструкции.</string>
+    <string name="discover_filter_time">≤ %1$d мин</string>
+    <string name="discover_filter_kcal">≤ %1$d ккал</string>
+    <string name="discover_filter_protein">≥ %1$d г белка</string>
     <string name="discover_cost">≈ %1$s за порцию</string>
     <string name="discover_empty_budget">Ни одно блюдо не укладывается в бюджет. Увеличьте его или сбросьте фильтр.</string>
     <string name="discover_filter_cuisine">Кухня: %1$s</string>

@@ -26,6 +26,13 @@
     <string name="discover_budget_label">Budget per serving (%1$s)</string>
     <string name="discover_budget_hint">No limit</string>
     <string name="discover_budget_clear">Clear budget</string>
+    <string name="discover_max_time">Max time, min (≈)</string>
+    <string name="discover_max_kcal">Max kcal / serving</string>
+    <string name="discover_min_protein">Min protein / serving, g</string>
+    <string name="discover_time_note">Cooking time is estimated from the instructions.</string>
+    <string name="discover_filter_time">≤ %1$d min</string>
+    <string name="discover_filter_kcal">≤ %1$d kcal</string>
+    <string name="discover_filter_protein">≥ %1$d g protein</string>
     <string name="discover_cost">≈ %1$s per serving</string>
     <string name="discover_empty_budget">No dishes fit this budget. Raise it or clear the filter.</string>
     <string name="discover_filter_cuisine">%1$s cuisine</string>

@@ -19,7 +19,8 @@ enum class Allergen(internal val keywords: List<String>) {
     ;
 
     fun matches(recipe: Recipe): Boolean = recipe.ingredients.any { ingredient ->
-        keywords.any { keyword -> IngredientMatcher.matches(keyword, ingredient.name) }
+        val tokens = IngredientMatcher.tokens(ingredient.name)
+        keywords.any { keyword -> keyword in tokens }
     }
 }
 

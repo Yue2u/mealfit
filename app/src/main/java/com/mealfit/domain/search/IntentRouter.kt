@@ -20,7 +20,28 @@ class IntentRouter {
             lower.contains("vegetarian") || lower.contains("вегетариан") -> Diet.Vegetarian
             else -> Diet.Any
         }
-        val costMatch = COST_REGEX.find(source)
+        val timeMatch = TIME_REGEX.find(source)
+        val maxMinutes = timeMatch?.groupValues?.getOrNull(1)?.toIntOrNull()?.takeIf { it > 0 }
+        val kcalMatch = KCAL_REGEX.find(source)
+        val maxKcal = kcalMatch?.groupValues?.getOrNull(1)?.toIntOrNull()?.takeIf { it > 0 }
+        val proteinMatch = PROTEIN_REGEX.find(source)
+        val explicitProtein = proteinMatch
+            ?.groupValues
+            ?.getOrNull(1)
+            ?.replace(',', '.')
+            ?.toDoubleOrNull()
+            ?.takeIf { it > 0 }
+        val minProtein = explicitProtein ?: if (HIGH_PROTEIN.containsMatchIn(lower)) 25.0 else null
+
+        var remaining = source
+        timeMatch?.let { remaining = remaining.replace(it.value, " ") }
+        kcalMatch?.let { remaining = remaining.replace(it.value, " ") }
+        proteinMatch?.let { remaining = remaining.replace(it.value, " ") }
+        remaining = remaining.replace(HIGH_PROTEIN, " ")
+
+        // Parse money only after removing "under 30 min" and "under 500 kcal",
+        // otherwise the number from a nutrition filter looks like a price.
+        val costMatch = COST_REGEX.find(remaining)
         val maxCost = costMatch
             ?.groupValues
             ?.getOrNull(1)
@@ -28,21 +49,26 @@ class IntentRouter {
             ?.toDoubleOrNull()
             ?.takeIf { it > 0 }
 
-        if (cuisineMatch == null && diet == Diet.Any && maxCost == null) {
+        if (cuisineMatch == null &&
+            diet == Diet.Any &&
+            maxCost == null &&
+            maxMinutes == null &&
+            maxKcal == null &&
+            minProtein == null
+        ) {
             return MealFilters(query = source)
         }
 
-        var remaining = source
         cuisineMatch?.let { (needle, _) ->
             val word = Regex(
                 "(?i)(?<![\\p{L}])[\\p{L}]*${Regex.escape(needle)}[\\p{L}]*",
             )
             remaining = remaining.replace(word, " ")
         }
+        costMatch?.let { remaining = remaining.replace(it.value, " ", ignoreCase = true) }
         remaining = remaining
             .replace(DIET_WORDS, " ")
             .replace(FILLER_WORDS, " ")
-        costMatch?.let { remaining = remaining.replace(it.value, " ", ignoreCase = true) }
 
         val query = remaining
             .split(Regex("\\s+"))
@@ -55,6 +81,9 @@ class IntentRouter {
             cuisine = cuisineMatch?.value,
             diet = diet,
             maxCostPerServing = maxCost,
+            maxMinutes = maxMinutes,
+            maxKcalPerServing = maxKcal,
+            minProteinPerServing = minProtein,
         )
     }
 
@@ -124,12 +153,28 @@ class IntentRouter {
         val DIET_WORDS = Regex("(?i)(вегетариан[\\p{L}]*|веган[\\p{L}]*|vegetarian|vegan)")
         val FILLER_WORDS = Regex(
             "(?i)(?<![\\p{L}])(cheap|budget|dish|recipe|food|something|please|" +
+                "under|below|less|than|max|up|to|about|" +
                 "дешев[\\p{L}]*|блюд[\\p{L}]*|рецепт[\\p{L}]*|еда|что-нибудь|пожалуйста|" +
-                "вкусн[\\p{L}]*)(?![\\p{L}])",
+                "вкусн[\\p{L}]*|до|менее|максимум)(?![\\p{L}])",
         )
         val COST_REGEX = Regex(
             "(?i)(?:under|below|less than|max|up to|до|дешевле|не дороже|бюджет(?:ом)?|максимум)" +
                 "\\s*(?:\\$|€|£|₽|usd|eur|gbp|rub)?\\s*([0-9]+(?:[.,][0-9]+)?)",
+        )
+        val TIME_REGEX = Regex(
+            "(\\d+)\\s*(?:minutes?|mins?|min|минут[а-я]*)",
+            RegexOption.IGNORE_CASE,
+        )
+        val KCAL_REGEX = Regex(
+            "(\\d+)\\s*(?:kcal|cal|ккал|кал)",
+            RegexOption.IGNORE_CASE,
+        )
+        val PROTEIN_REGEX = Regex(
+            "(\\d+(?:[.,]\\d+)?)\\s*(?:g|г)\\s*(?:protein|белка|белок)",
+            RegexOption.IGNORE_CASE,
+        )
+        val HIGH_PROTEIN = Regex(
+            "(?i)(high[\\s-]*protein|protein[\\s-]*rich|много[\\s-]*белка|белков[\\p{L}]*)",
         )
     }
 }

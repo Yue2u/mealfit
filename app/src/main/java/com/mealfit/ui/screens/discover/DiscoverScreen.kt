@@ -77,6 +77,7 @@ import com.mealfit.ui.components.SectionHeader
 import com.mealfit.ui.components.ShimmerBox
 import com.mealfit.ui.components.SoftProgressTrack
 import com.mealfit.ui.theme.MealFitSpacing
+import kotlin.math.roundToInt
 
 @Composable
 fun DiscoverScreen(
@@ -89,6 +90,9 @@ fun DiscoverScreen(
         onQueryChange = viewModel::onQueryChange,
         onBudgetChange = viewModel::onBudgetChange,
         onClearBudget = viewModel::clearBudget,
+        onMaxMinutesChange = viewModel::onMaxMinutesChange,
+        onMaxKcalChange = viewModel::onMaxKcalChange,
+        onMinProteinChange = viewModel::onMinProteinChange,
         onTogglePantry = viewModel::togglePantryOnly,
         onClearFilters = viewModel::clearFilters,
         onRetry = viewModel::retry,
@@ -103,6 +107,9 @@ private fun DiscoverContent(
     onQueryChange: (String) -> Unit,
     onBudgetChange: (String) -> Unit,
     onClearBudget: () -> Unit,
+    onMaxMinutesChange: (String) -> Unit,
+    onMaxKcalChange: (String) -> Unit,
+    onMinProteinChange: (String) -> Unit,
     onTogglePantry: () -> Unit,
     onClearFilters: () -> Unit,
     onRetry: () -> Unit,
@@ -166,6 +173,53 @@ private fun DiscoverContent(
             )
         }
 
+        item(key = "nutrition_filters") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = state.maxMinutesText,
+                        onValueChange = onMaxMinutesChange,
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        shape = MaterialTheme.shapes.large,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        label = { Text(stringResource(R.string.discover_max_time)) },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        ),
+                    )
+                    OutlinedTextField(
+                        value = state.maxKcalText,
+                        onValueChange = onMaxKcalChange,
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        shape = MaterialTheme.shapes.large,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        label = { Text(stringResource(R.string.discover_max_kcal)) },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        ),
+                    )
+                }
+                OutlinedTextField(
+                    value = state.minProteinText,
+                    onValueChange = onMinProteinChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.large,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    label = { Text(stringResource(R.string.discover_min_protein)) },
+                    supportingText = { Text(stringResource(R.string.discover_time_note)) },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    ),
+                )
+            }
+        }
+
         if (state.isRefreshing) {
             item(key = "progress") {
                 LinearProgressIndicator(
@@ -210,9 +264,12 @@ private fun DiscoverContent(
         }
 
         if (state.items.isEmpty() && !showSkeleton) {
+            val hasManualFilters = state.maxMinutesText.isNotEmpty() ||
+                state.maxKcalText.isNotEmpty() ||
+                state.minProteinText.isNotEmpty()
             item(key = "empty") {
                 when {
-                    state.filters.hasFilters -> MealFitCard(
+                    state.filters.hasFilters || hasManualFilters -> MealFitCard(
                         modifier = Modifier.fillMaxWidth(),
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                     ) {
@@ -341,6 +398,13 @@ private fun FilterChipsRow(
     onTogglePantry: () -> Unit,
     onClearFilters: () -> Unit,
 ) {
+    val maxTime = state.maxMinutesText.toIntOrNull() ?: state.filters.maxMinutes
+    val maxKcal = state.maxKcalText.toIntOrNull() ?: state.filters.maxKcalPerServing
+    val minProtein = state.minProteinText.replace(',', '.').toDoubleOrNull()
+        ?: state.filters.minProteinPerServing
+    val hasManualFilters = state.maxMinutesText.isNotEmpty() ||
+        state.maxKcalText.isNotEmpty() ||
+        state.minProteinText.isNotEmpty()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -403,7 +467,42 @@ private fun FilterChipsRow(
                 ),
             )
         }
-        if (state.filters.hasFilters) {
+        maxTime?.let { value ->
+            AssistChip(
+                onClick = {},
+                shape = CircleShape,
+                label = { Text(stringResource(R.string.discover_filter_time, value)) },
+                colors = AssistChipDefaults.assistChipColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    labelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ),
+            )
+        }
+        maxKcal?.let { value ->
+            AssistChip(
+                onClick = {},
+                shape = CircleShape,
+                label = { Text(stringResource(R.string.discover_filter_kcal, value)) },
+                colors = AssistChipDefaults.assistChipColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    labelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ),
+            )
+        }
+        minProtein?.let { value ->
+            AssistChip(
+                onClick = {},
+                shape = CircleShape,
+                label = {
+                    Text(stringResource(R.string.discover_filter_protein, value.roundToInt()))
+                },
+                colors = AssistChipDefaults.assistChipColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    labelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ),
+            )
+        }
+        if (state.filters.hasFilters || hasManualFilters) {
             TextButton(onClick = onClearFilters) {
                 Text(stringResource(R.string.discover_filter_clear))
             }

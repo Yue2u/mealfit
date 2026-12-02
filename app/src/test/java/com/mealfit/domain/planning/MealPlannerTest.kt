@@ -58,6 +58,84 @@ class MealPlannerTest {
     }
 
     @Test
+    fun `scales cost and calories for the number of eaters`() {
+        val one = planner.plan(candidates(30, cost = 1.0), budget = 50.0, currency = "USD", startDate = start)
+        val two = planner.plan(
+            candidates(30, cost = 1.0),
+            budget = 50.0,
+            currency = "USD",
+            startDate = start,
+            eaters = 2,
+        )
+
+        assertEquals(one.totalCost * 2, two.totalCost, 0.001)
+        // Calories and macros are per person, only the bill is for the household.
+        assertEquals(one.averageKcalPerDay!!, two.averageKcalPerDay!!, 0.001)
+        assertTrue(two.isWithinBudget)
+    }
+
+    @Test
+    fun `meets the daily calorie target when recipes allow it`() {
+        val plan = planner.plan(
+            candidates(30, cost = 1.0, kcal = 700.0),
+            budget = 100.0,
+            currency = "USD",
+            startDate = start,
+            targetKcalPerDay = 2000,
+        )
+
+        assertTrue(plan.isOnCalorieTarget)
+        assertEquals(null, plan.shortfall)
+    }
+
+    @Test
+    fun `explains a calorie shortfall caused by the budget`() {
+        val cheap = candidates(25, cost = 10.0, kcal = 300.0)
+        val expensive = candidates(5, cost = 50.0, kcal = 900.0, idPrefix = "x")
+
+        val plan = planner.plan(
+            cheap + expensive,
+            budget = 50.0,
+            currency = "USD",
+            startDate = start,
+            targetKcalPerDay = 2000,
+        )
+
+        assertFalse(plan.isOnCalorieTarget)
+        assertEquals(PlanShortfall.Budget, plan.shortfall)
+    }
+
+    @Test
+    fun `explains a calorie shortfall when there are not enough recipes`() {
+        val plan = planner.plan(
+            candidates(30, cost = 1.0, kcal = 200.0),
+            budget = 200.0,
+            currency = "USD",
+            startDate = start,
+            targetKcalPerDay = 10_000,
+        )
+
+        assertFalse(plan.isOnCalorieTarget)
+        assertEquals(PlanShortfall.Recipes, plan.shortfall)
+    }
+
+    @Test
+    fun `adds portions or dishes to reach the target within budget`() {
+        val plan = planner.plan(
+            candidates(30, cost = 1.0, kcal = 200.0),
+            budget = 100.0,
+            currency = "USD",
+            startDate = start,
+            targetKcalPerDay = 2000,
+        )
+
+        assertTrue(plan.isOnCalorieTarget)
+        assertTrue(plan.isWithinBudget)
+        assertTrue(plan.days.any { day -> day.meals.any { it.portions > 1.0 } })
+        assertTrue(plan.dishCount >= plan.mealCount)
+    }
+
+    @Test
     fun `reports over budget when the cheapest plan does not fit`() {
         val plan = planner.plan(candidates(30, cost = 2.0), budget = 10.0, currency = "USD", startDate = start)
 
@@ -117,12 +195,14 @@ class MealPlannerTest {
         category: String = "Main",
         coverage: Float = 0f,
         idPrefix: String = "r",
+        kcal: Double = 500.0,
     ): List<MealCandidate> = (0 until count).map { index ->
         candidate(
             id = "$idPrefix$index",
             cost = cost + index * 0.01,
             category = category,
             coverage = coverage,
+            kcal = kcal,
         )
     }
 
@@ -131,10 +211,11 @@ class MealPlannerTest {
         cost: Double,
         category: String = "Main",
         coverage: Float = 0f,
+        kcal: Double = 500.0,
     ): MealCandidate = MealCandidate(
         recipe = recipe(id, category),
         costPerServing = cost,
-        kcalPerServing = 500.0,
+        kcalPerServing = kcal,
         coverage = coverage,
     )
 

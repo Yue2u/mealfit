@@ -35,10 +35,14 @@ class MealPlanner(
                 ?.takeIf { it.isRepresentative }
                 ?.perServing
                 ?: return@mapNotNull null
+            val facts = nutritionCalculator.perServing(recipe, nutrition)?.perServing
             MealCandidate(
                 recipe = recipe,
                 costPerServing = cost,
-                kcalPerServing = nutritionCalculator.perServing(recipe, nutrition)?.perServing?.kcal,
+                kcalPerServing = facts?.kcal,
+                proteinPerServing = facts?.protein,
+                fatPerServing = facts?.fat,
+                carbsPerServing = facts?.carbs,
                 coverage = engine.rankOne(recipe, pantryNames).coverage,
             )
         }
@@ -52,12 +56,23 @@ class MealPlanner(
         days: Int = DEFAULT_DAYS,
         startDate: LocalDate = LocalDate.now(),
         variant: Int = 0,
+        eaters: Int = 1,
+        targetKcalPerDay: Int? = null,
     ): WeeklyPlan {
+        val people = eaters.coerceAtLeast(1)
         if (candidates.isEmpty() || days <= 0) {
-            return WeeklyPlan(emptyList(), budget, currency)
+            return WeeklyPlan(
+                days = emptyList(),
+                budget = budget,
+                currency = currency,
+                eaters = people,
+                targetKcalPerDay = targetKcalPerDay,
+                shortfall = targetKcalPerDay?.let { PlanShortfall.Recipes },
+            )
         }
 
-        val limit = budget.coerceAtLeast(0.0)
+        // Budget is for the household; selection compares per-serving costs.
+        val limit = (budget / people).coerceAtLeast(0.0)
         val breakfastExists = candidates.any { it.isBreakfast() }
         val cheapest = select(candidates, limit, days, variant, breakfastExists)
         val chosen = if (cheapest.sumOf { it.costPerServing } > limit && variant != 0) {
@@ -66,26 +81,247 @@ class MealPlanner(
             cheapest
         }
         val upgraded = upgrade(chosen, candidates, limit, breakfastExists)
+        val balanced = targetKcalPerDay
+            ?.let { target -> balance(upgraded, candidates, limit, target, breakfastExists) }
+            ?: upgraded
 
         val slots = MealSlot.entries
-        val planDays = (0 until days).map { day ->
+        val perDay = (0 until days).map { day ->
+            slots.mapNotNull { slot ->
+                val index = day * slots.size + slot.ordinal
+                val candidate = balanced.getOrNull(index) ?: return@mapNotNull null
+                candidate.toPlannedMeal(slot)
+            }.toMutableList()
+        }.toMutableList()
+        val filled = fillCalories(perDay, candidates, limit, targetKcalPerDay, breakfastExists)
+        val planDays = filled.mapIndexed { day, meals ->
             PlanDay(
                 date = startDate.plusDays(day.toLong()),
-                meals = slots.mapNotNull { slot ->
-                    val index = day * slots.size + slot.ordinal
-                    val candidate = upgraded.getOrNull(index) ?: return@mapNotNull null
-                    PlannedMeal(
-                        slot = slot,
-                        recipe = candidate.recipe,
-                        costPerServing = candidate.costPerServing,
-                        kcalPerServing = candidate.kcalPerServing,
-                        coverage = candidate.coverage,
-                    )
-                },
+                meals = meals,
+                eaters = people,
             )
         }
-        return WeeklyPlan(days = planDays, budget = limit, currency = currency)
+        val shortfall = targetKcalPerDay?.let { target ->
+            calorieShortfall(planDays, candidates, limit, target, breakfastExists)
+        }
+        return WeeklyPlan(
+            days = planDays,
+            budget = budget.coerceAtLeast(0.0),
+            currency = currency,
+            eaters = people,
+            targetKcalPerDay = targetKcalPerDay,
+            shortfall = shortfall,
+        )
     }
+
+    /**
+     * Greedy calorie pass: on every day, swap a meal for an unused recipe that
+     * moves the day closer to the target while staying inside the remaining
+     * budget. Higher-calorie swaps run first, then lower-calorie swaps if the
+     * day overshoots. Everything else (coverage, variety) is preserved.
+     */
+    private fun balance(
+        chosen: List<MealCandidate>,
+        candidates: List<MealCandidate>,
+        limit: Double,
+        target: Int,
+        breakfastExists: Boolean,
+    ): List<MealCandidate> {
+        val result = chosen.toMutableList()
+        val used = result.mapTo(mutableSetOf()) { it.recipe.id }
+        var total = result.sumOf { it.costPerServing }
+        val tolerance = WeeklyPlan.kcalTolerance(target)
+        val slots = MealSlot.entries
+
+        for (day in 0 until result.size / slots.size) {
+            val start = day * slots.size
+            val end = minOf(start + slots.size, result.size)
+            var guard = 0
+            while (guard++ < MAX_SWAPS_PER_DAY) {
+                val dayKcal = (start until end)
+                    .mapNotNull { result[it].kcalPerServing }
+                    .takeIf { it.size == end - start }
+                    ?.sum()
+                    ?: break
+                val under = dayKcal < target - tolerance
+                val over = dayKcal > target + tolerance
+                if (!under && !over) break
+
+                var bestIndex = -1
+                var bestCandidate: MealCandidate? = null
+                var bestScore = Double.MAX_VALUE
+
+                for (index in start until end) {
+                    val current = result[index]
+                    val slot = slots[index % slots.size]
+                    val currentKcal = current.kcalPerServing ?: continue
+                    val remaining = limit - total
+                    candidates.forEach { candidate ->
+                        val candidateKcal = candidate.kcalPerServing ?: return@forEach
+                        if (candidate.recipe.id in used) return@forEach
+                        if (slot == MealSlot.Breakfast && breakfastExists && !candidate.isBreakfast()) return@forEach
+                        val deltaCost = candidate.costPerServing - current.costPerServing
+                        if (under && deltaCost > remaining + EPSILON) return@forEach
+                        if (over && deltaCost > 0) return@forEach
+                        if (under && candidateKcal <= currentKcal) return@forEach
+                        if (over && candidateKcal >= currentKcal) return@forEach
+                        val projected = dayKcal - currentKcal + candidateKcal
+                        val score = abs(projected - target) + deltaCost * 0.0001
+                        if (score < bestScore) {
+                            bestScore = score
+                            bestIndex = index
+                            bestCandidate = candidate
+                        }
+                    }
+                }
+
+                val replacement = bestCandidate
+                if (replacement == null || bestIndex < 0) break
+                val previous = result[bestIndex]
+                result[bestIndex] = replacement
+                used.remove(previous.recipe.id)
+                used.add(replacement.recipe.id)
+                total += replacement.costPerServing - previous.costPerServing
+            }
+        }
+        return result
+    }
+
+    /**
+     * If calories are still short after the swap pass, add half portions or a
+     * second dish to the day until the target is reached or the budget ends.
+     * This is what makes "several dishes or 1.5 portions" possible.
+     */
+    private fun fillCalories(
+        days: MutableList<MutableList<PlannedMeal>>,
+        candidates: List<MealCandidate>,
+        limit: Double,
+        target: Int?,
+        breakfastExists: Boolean,
+    ): List<List<PlannedMeal>> {
+        if (target == null) return days.map { it.toList() }
+        val tolerance = WeeklyPlan.kcalTolerance(target)
+        var totalCost = days.sumOf { day -> day.sumOf { it.totalCostPerPerson } }
+        val used = days.flatMapTo(mutableSetOf()) { day -> day.map { it.recipe.id } }
+
+        for (day in days) {
+            var guard = 0
+            while (guard++ < MAX_ADDITIONS_PER_DAY) {
+                val dayKcal = day.mapNotNull { it.totalKcal }
+                    .takeIf { it.size == day.size }
+                    ?.sum()
+                    ?: break
+                if (dayKcal >= target - tolerance) break
+                val remaining = limit - totalCost
+                if (remaining <= EPSILON) break
+
+                var bestProjected = dayKcal
+                var bestCost = Double.MAX_VALUE
+                var bestMealIndex = -1
+                var bestAddition: PlannedMeal? = null
+
+                // Option A: half a portion of a dish already planned for today.
+                day.forEachIndexed { index, meal ->
+                    val kcal = meal.kcalPerServing ?: return@forEachIndexed
+                    if (kcal <= 0) return@forEachIndexed
+                    val cost = meal.costPerServing * PORTION_STEP
+                    if (cost > remaining + EPSILON) return@forEachIndexed
+                    val projected = dayKcal + kcal * PORTION_STEP
+                    val score = abs(projected - target)
+                    if (score < abs(bestProjected - target) - EPSILON ||
+                        (abs(score - abs(bestProjected - target)) < EPSILON && cost < bestCost)
+                    ) {
+                        bestProjected = projected
+                        bestCost = cost
+                        bestMealIndex = index
+                        bestAddition = null
+                    }
+                }
+
+                // Option B: a whole extra dish in the day's lightest slot.
+                val lightestSlot = MealSlot.entries.minByOrNull { slot ->
+                    day.filter { it.slot == slot }.sumOf { it.totalKcal ?: 0.0 }
+                } ?: MealSlot.Lunch
+                candidates.forEach { candidate ->
+                    val kcal = candidate.kcalPerServing ?: return@forEach
+                    if (kcal <= 0 || candidate.recipe.id in used) return@forEach
+                    if (lightestSlot == MealSlot.Breakfast && breakfastExists && !candidate.isBreakfast()) {
+                        return@forEach
+                    }
+                    val cost = candidate.costPerServing
+                    if (cost > remaining + EPSILON) return@forEach
+                    val projected = dayKcal + kcal
+                    val score = abs(projected - target)
+                    if (score < abs(bestProjected - target) - EPSILON ||
+                        (abs(score - abs(bestProjected - target)) < EPSILON && cost < bestCost)
+                    ) {
+                        bestProjected = projected
+                        bestCost = cost
+                        bestMealIndex = -1
+                        bestAddition = candidate.toPlannedMeal(lightestSlot)
+                    }
+                }
+
+                if (abs(bestProjected - target) >= abs(dayKcal - target) - EPSILON) break
+
+                val addition = bestAddition
+                if (addition != null) {
+                    day += addition
+                    used += addition.recipe.id
+                } else if (bestMealIndex >= 0) {
+                    val meal = day[bestMealIndex]
+                    day[bestMealIndex] = meal.copy(portions = meal.portions + PORTION_STEP)
+                } else {
+                    break
+                }
+                totalCost += bestCost
+            }
+        }
+        return days.map { it.toList() }
+    }
+
+    private fun calorieShortfall(
+        days: List<PlanDay>,
+        candidates: List<MealCandidate>,
+        limit: Double,
+        target: Int,
+        breakfastExists: Boolean,
+    ): PlanShortfall? {
+        val average = days.mapNotNull { it.kcal }
+            .takeIf { it.size == days.size && it.isNotEmpty() }
+            ?.average()
+            ?: return PlanShortfall.Nutrition
+        if (abs(average - target) <= WeeklyPlan.kcalTolerance(target)) return null
+        if (average > target) return PlanShortfall.Recipes
+
+        val meals = days.flatMap { it.meals }
+        val kcalCandidates = candidates.filter { (it.kcalPerServing ?: 0.0) > 0 }
+        if (meals.none { (it.kcalPerServing ?: 0.0) > 0 } && kcalCandidates.isEmpty()) {
+            return PlanShortfall.Nutrition
+        }
+        val cheapestExtra = listOfNotNull(
+            meals.filter { (it.kcalPerServing ?: 0.0) > 0 }
+                .minOfOrNull { it.costPerServing * PORTION_STEP },
+            kcalCandidates.minOfOrNull { it.costPerServing },
+        ).minOrNull() ?: return PlanShortfall.Recipes
+        val remaining = limit - meals.sumOf { it.totalCostPerPerson }
+        return if (remaining < cheapestExtra - EPSILON) {
+            PlanShortfall.Budget
+        } else {
+            PlanShortfall.Recipes
+        }
+    }
+
+    private fun MealCandidate.toPlannedMeal(slot: MealSlot): PlannedMeal = PlannedMeal(
+        slot = slot,
+        recipe = recipe,
+        costPerServing = costPerServing,
+        kcalPerServing = kcalPerServing,
+        proteinPerServing = proteinPerServing,
+        fatPerServing = fatPerServing,
+        carbsPerServing = carbsPerServing,
+        coverage = coverage,
+    )
 
     private fun select(
         candidates: List<MealCandidate>,
@@ -172,5 +408,9 @@ class MealPlanner(
         const val DEFAULT_DAYS = 7
         private const val CHEAP_TIER = 3
         private const val BREAKFAST_CATEGORY = "Breakfast"
+        private const val MAX_SWAPS_PER_DAY = 24
+        private const val MAX_ADDITIONS_PER_DAY = 24
+        private const val PORTION_STEP = 0.5
+        private const val EPSILON = 1e-6
     }
 }

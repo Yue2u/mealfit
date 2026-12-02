@@ -18,6 +18,7 @@ import com.mealfit.domain.nutrition.RecipeNutrition
 import com.mealfit.domain.pricing.PriceCalculator
 import com.mealfit.domain.pricing.PriceTable
 import com.mealfit.domain.pricing.RecipeCost
+import com.mealfit.domain.search.UnitSystem
 import com.mealfit.ui.appViewModelFactory
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -34,11 +35,13 @@ data class RecipeUiState(
     val cost: RecipeCost? = null,
     val addedToShopping: Boolean = false,
     val isLoading: Boolean = true,
+    val units: UnitSystem = UnitSystem.Metric,
 )
 
 private data class PriceContext(
     val nutrition: NutritionTable,
     val prices: PriceTable,
+    val units: UnitSystem,
 )
 
 class RecipeViewModel(
@@ -70,6 +73,7 @@ class RecipeViewModel(
                     region = settings.region,
                     rateOverride = rates?.rateFor(settings.region.currency),
                 ),
+                units = settings.units,
             )
         }
     }
@@ -79,6 +83,7 @@ class RecipeViewModel(
             pricing.value = PriceContext(
                 nutrition = nutritionRepository.table(),
                 prices = priceRepository.table(),
+                units = UnitSystem.Metric,
             )
         }
     }
@@ -107,6 +112,7 @@ class RecipeViewModel(
             },
             addedToShopping = added,
             isLoading = loading,
+            units = context?.units ?: UnitSystem.Metric,
         )
     }.stateIn(
         scope = viewModelScope,

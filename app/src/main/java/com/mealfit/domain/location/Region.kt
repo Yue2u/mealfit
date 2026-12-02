@@ -1,5 +1,9 @@
 package com.mealfit.domain.location
 
+import com.mealfit.domain.search.Allergen
+import com.mealfit.domain.search.Diet
+import com.mealfit.domain.search.UnitSystem
+
 /**
  * One price region: a currency zone plus the conversion and price level used
  * to turn the bundled USD prices into local estimates.
@@ -45,4 +49,12 @@ data class UserSettings(
     val region: Region,
     val city: String,
     val weeklyBudget: Double,
+    val eaters: Int = 1,
+    val diet: Diet = Diet.Any,
+    val allergies: Set<Allergen> = emptySet(),
+    val units: UnitSystem = UnitSystem.Metric,
+    val targetKcal: Int = 2000,
+    val targetProtein: Double = 100.0,
+    val targetFat: Double = 70.0,
+    val targetCarbs: Double = 250.0,
 )

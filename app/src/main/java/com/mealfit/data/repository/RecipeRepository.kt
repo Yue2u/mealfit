@@ -5,6 +5,7 @@ import com.mealfit.data.local.dao.RecipeDao
 import com.mealfit.data.local.entity.RecipeEntity
 import com.mealfit.data.local.entity.RecipeIngredientEntity
 import com.mealfit.data.local.toDomain
+import com.mealfit.data.network.DataError
 import com.mealfit.data.network.Outcome
 import com.mealfit.data.network.TheMealDbApi
 import com.mealfit.data.network.apiCall
@@ -37,20 +38,53 @@ class RecipeRepository(
     suspend fun recipeCount(): Int = withContext(ioDispatcher) { dao.count() }
 
     /**
-     * Fetches meals by name (blank query = whole catalogue) and stores them locally.
-     * Returns the number of meals written.
+     * Fetches meals by name and stores them locally. A blank query loads the
+     * whole catalogue: the free API caps a blank search at ~25 meals, so we ask
+     * for every first letter instead (~790 meals).
      */
     suspend fun refresh(query: String): Outcome<Int> = withContext(ioDispatcher) {
-        when (val response = apiCall { api.searchByName(query.trim()) }) {
-            is Outcome.Err -> response
+        val trimmed = query.trim()
+        val recipes = if (trimmed.isEmpty()) fetchWholeCatalogue() else fetchByName(trimmed)
+        when (recipes) {
+            is Outcome.Err -> recipes
             is Outcome.Ok -> {
-                val recipes = response.value.meals.orEmpty().mapNotNull { it.toRecipe() }
+                val all = recipes.value
                 dao.replaceAll(
-                    recipes = recipes.map { it.toEntity() },
-                    ingredients = recipes.flatMap { it.toIngredientEntities() },
+                    recipes = all.map { it.toEntity() },
+                    ingredients = all.flatMap { it.toIngredientEntities() },
                 )
-                Outcome.Ok(recipes.size)
+                Outcome.Ok(all.size)
             }
+        }
+    }
+
+    private suspend fun fetchByName(query: String): Outcome<List<Recipe>> =
+        when (val response = apiCall { api.searchByName(query) }) {
+            is Outcome.Err -> response
+            is Outcome.Ok -> Outcome.Ok(
+                response.value.meals.orEmpty().mapNotNull { it.toRecipe() },
+            )
+        }
+
+    private suspend fun fetchWholeCatalogue(): Outcome<List<Recipe>> {
+        val byId = linkedMapOf<String, Recipe>()
+        var lastError: DataError? = null
+        var successful = 0
+        for (letter in CATALOGUE_LETTERS) {
+            when (val response = apiCall { api.searchByLetter(letter) }) {
+                is Outcome.Ok -> {
+                    successful += 1
+                    response.value.meals.orEmpty().forEach { meal ->
+                        meal.toRecipe()?.let { byId[it.id] = it }
+                    }
+                }
+                is Outcome.Err -> lastError = response.error
+            }
+        }
+        return if (successful == 0) {
+            Outcome.Err(lastError ?: DataError.Network)
+        } else {
+            Outcome.Ok(byId.values.toList())
         }
     }
 
@@ -74,4 +108,11 @@ class RecipeRepository(
                 measure = ingredient.measure,
             )
         }
+
+    companion object {
+        /** Below this, the database only has the old 25-meal catalogue. */
+        const val FULL_CATALOGUE_MIN_RECIPES = 500
+
+        private val CATALOGUE_LETTERS = ('a'..'z').map(Char::toString)
+    }
 }

@@ -29,6 +29,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -43,7 +44,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
+import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mealfit.R
@@ -51,6 +54,9 @@ import com.mealfit.domain.ai.ChefModel
 import com.mealfit.domain.ai.ModelTier
 import com.mealfit.domain.ai.ModelStatus
 import com.mealfit.domain.location.Region
+import com.mealfit.domain.search.Allergen
+import com.mealfit.domain.search.Diet
+import com.mealfit.domain.search.UnitSystem
 import com.mealfit.ui.common.rememberFileSize
 import java.text.DateFormat
 import java.util.Date
@@ -105,6 +111,12 @@ fun ProfileScreen(
         onDeleteModel = viewModel::deleteModel,
         onRetryModel = viewModel::retryModel,
         onRefreshRates = viewModel::refreshRates,
+        onEatersChange = viewModel::setEaters,
+        onDietChange = viewModel::setDiet,
+        onAllergyToggle = viewModel::toggleAllergy,
+        onUnitsChange = viewModel::setUnits,
+        onBudgetSave = viewModel::setWeeklyBudget,
+        onTargetsSave = viewModel::setDailyTargets,
     )
 }
 
@@ -121,6 +133,12 @@ private fun ProfileContent(
     onDeleteModel: () -> Unit,
     onRetryModel: () -> Unit,
     onRefreshRates: () -> Unit,
+    onEatersChange: (Int) -> Unit,
+    onDietChange: (Diet) -> Unit,
+    onAllergyToggle: (Allergen) -> Unit,
+    onUnitsChange: (UnitSystem) -> Unit,
+    onBudgetSave: (String) -> Unit,
+    onTargetsSave: (Int, Double, Double, Double) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -222,6 +240,16 @@ private fun ProfileContent(
             }
         }
 
+        PreferencesCard(
+            state = state,
+            onEatersChange = onEatersChange,
+            onDietChange = onDietChange,
+            onAllergyToggle = onAllergyToggle,
+            onUnitsChange = onUnitsChange,
+            onBudgetSave = onBudgetSave,
+            onTargetsSave = onTargetsSave,
+        )
+
         PricesCard(
             state = state,
             onRefreshRates = onRefreshRates,
@@ -237,6 +265,284 @@ private fun ProfileContent(
         )
     }
 }
+
+@Composable
+private fun PreferencesCard(
+    state: ProfileUiState,
+    onEatersChange: (Int) -> Unit,
+    onDietChange: (Diet) -> Unit,
+    onAllergyToggle: (Allergen) -> Unit,
+    onUnitsChange: (UnitSystem) -> Unit,
+    onBudgetSave: (String) -> Unit,
+    onTargetsSave: (Int, Double, Double, Double) -> Unit,
+) {
+    val currency = state.region?.currency.orEmpty()
+    var budgetText by remember(state.weeklyBudget) {
+        mutableStateOf(
+            if (state.weeklyBudget > 0) String.format(Locale.getDefault(), "%.0f", state.weeklyBudget)
+            else "",
+        )
+    }
+    val languageTag = AppCompatDelegate.getApplicationLocales().toLanguageTags()
+    var targetKcal by remember(state.targetKcal) {
+        mutableStateOf(state.targetKcal.toString())
+    }
+    var targetProtein by remember(state.targetProtein) {
+        mutableStateOf(String.format(Locale.getDefault(), "%.0f", state.targetProtein))
+    }
+    var targetFat by remember(state.targetFat) {
+        mutableStateOf(String.format(Locale.getDefault(), "%.0f", state.targetFat))
+    }
+    var targetCarbs by remember(state.targetCarbs) {
+        mutableStateOf(String.format(Locale.getDefault(), "%.0f", state.targetCarbs))
+    }
+
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.preferences_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+
+            Text(
+                text = stringResource(R.string.preferences_budget, currency),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OutlinedTextField(
+                    value = budgetText,
+                    onValueChange = { value ->
+                        budgetText = value.filter { it.isDigit() || it == '.' || it == ',' }
+                    },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                )
+                Button(onClick = { onBudgetSave(budgetText) }) {
+                    Text(stringResource(R.string.preferences_budget_save))
+                }
+            }
+
+            Text(
+                text = stringResource(R.string.preferences_eaters),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                (1..8).forEach { count ->
+                    FilterChip(
+                        selected = state.eaters == count,
+                        onClick = { onEatersChange(count) },
+                        label = { Text(count.toString()) },
+                    )
+                }
+            }
+
+            Text(
+                text = stringResource(R.string.preferences_diet),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Diet.entries.forEach { diet ->
+                    FilterChip(
+                        selected = state.diet == diet,
+                        onClick = { onDietChange(diet) },
+                        label = { Text(diet.label()) },
+                    )
+                }
+            }
+
+            Text(
+                text = stringResource(R.string.preferences_allergies),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Allergen.entries.forEach { allergen ->
+                    FilterChip(
+                        selected = allergen in state.allergies,
+                        onClick = { onAllergyToggle(allergen) },
+                        label = { Text(allergen.label()) },
+                    )
+                }
+            }
+
+            Text(
+                text = stringResource(R.string.preferences_units),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                UnitSystem.entries.forEach { units ->
+                    FilterChip(
+                        selected = state.units == units,
+                        onClick = { onUnitsChange(units) },
+                        label = { Text(units.label()) },
+                    )
+                }
+            }
+
+            Text(
+                text = stringResource(R.string.preferences_language),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = languageTag.isEmpty(),
+                    onClick = {
+                        AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList())
+                    },
+                    label = { Text(stringResource(R.string.language_system)) },
+                )
+                FilterChip(
+                    selected = languageTag.startsWith("en"),
+                    onClick = {
+                        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("en"))
+                    },
+                    label = { Text(stringResource(R.string.language_english)) },
+                )
+                FilterChip(
+                    selected = languageTag.startsWith("ru"),
+                    onClick = {
+                        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ru"))
+                    },
+                    label = { Text(stringResource(R.string.language_russian)) },
+                )
+            }
+
+            Text(
+                text = stringResource(R.string.preferences_targets),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedTextField(
+                    value = targetKcal,
+                    onValueChange = { value -> targetKcal = value.filter(Char::isDigit).take(4) },
+                    label = { Text(stringResource(R.string.preferences_target_kcal)) },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = targetProtein,
+                    onValueChange = { value -> targetProtein = value.toDecimalInput() },
+                    label = { Text(stringResource(R.string.preferences_target_protein)) },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedTextField(
+                    value = targetFat,
+                    onValueChange = { value -> targetFat = value.toDecimalInput() },
+                    label = { Text(stringResource(R.string.preferences_target_fat)) },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = targetCarbs,
+                    onValueChange = { value -> targetCarbs = value.toDecimalInput() },
+                    label = { Text(stringResource(R.string.preferences_target_carbs)) },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        val kcal = targetKcal.toIntOrNull() ?: 0
+                        if (kcal > 0) {
+                            targetProtein = String.format(Locale.getDefault(), "%.0f", kcal * 0.25 / 4)
+                            targetFat = String.format(Locale.getDefault(), "%.0f", kcal * 0.30 / 9)
+                            targetCarbs = String.format(Locale.getDefault(), "%.0f", kcal * 0.45 / 4)
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(stringResource(R.string.preferences_targets_auto))
+                }
+                Button(
+                    onClick = {
+                        onTargetsSave(
+                            targetKcal.toIntOrNull() ?: 2000,
+                            targetProtein.replace(',', '.').toDoubleOrNull() ?: 100.0,
+                            targetFat.replace(',', '.').toDoubleOrNull() ?: 70.0,
+                            targetCarbs.replace(',', '.').toDoubleOrNull() ?: 250.0,
+                        )
+                    },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(stringResource(R.string.preferences_targets_save))
+                }
+            }
+        }
+    }
+}
+
+/** Keeps digits and a single decimal separator while the user types. */
+private fun String.toDecimalInput(): String {
+    var separator = false
+    return filter { char ->
+        when {
+            char.isDigit() -> true
+            (char == '.' || char == ',') && !separator -> {
+                separator = true
+                true
+            }
+            else -> false
+        }
+    }.take(6)
+}
+
+@Composable
+private fun Diet.label(): String = stringResource(
+    when (this) {
+        Diet.Any -> R.string.diet_any
+        Diet.Vegetarian -> R.string.diet_vegetarian
+        Diet.Vegan -> R.string.diet_vegan
+    },
+)
+
+@Composable
+private fun Allergen.label(): String = stringResource(
+    when (this) {
+        Allergen.Gluten -> R.string.allergen_gluten
+        Allergen.Dairy -> R.string.allergen_dairy
+        Allergen.Eggs -> R.string.allergen_eggs
+        Allergen.Nuts -> R.string.allergen_nuts
+        Allergen.Fish -> R.string.allergen_fish
+        Allergen.Shellfish -> R.string.allergen_shellfish
+        Allergen.Soy -> R.string.allergen_soy
+    },
+)
+
+@Composable
+private fun UnitSystem.label(): String = stringResource(
+    when (this) {
+        UnitSystem.Metric -> R.string.units_metric
+        UnitSystem.Imperial -> R.string.units_imperial
+    },
+)
 
 @Composable
 private fun PricesCard(

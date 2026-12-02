@@ -11,6 +11,8 @@ import com.mealfit.domain.planning.MealPlanner
 import com.mealfit.domain.planning.WeeklyPlan
 import com.mealfit.domain.pricing.PriceTable
 import com.mealfit.domain.nutrition.NutritionTable
+import com.mealfit.domain.search.Allergen
+import com.mealfit.domain.search.Diet
 import com.mealfit.ui.appViewModelFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +28,11 @@ data class PlanUiState(
     val plan: WeeklyPlan? = null,
     val budgetText: String = "",
     val currency: String = "USD",
+    val eaters: Int = 1,
+    val targetKcal: Int = 2000,
+    val targetProtein: Double = 100.0,
+    val targetFat: Double = 70.0,
+    val targetCarbs: Double = 250.0,
     val isReady: Boolean = false,
 )
 
@@ -34,6 +41,13 @@ private data class PlanContext(
     val prices: PriceTable,
     val currency: String,
     val defaultBudget: Double,
+    val eaters: Int,
+    val diet: Diet,
+    val allergies: Set<Allergen>,
+    val targetKcal: Int,
+    val targetProtein: Double,
+    val targetFat: Double,
+    val targetCarbs: Double,
 )
 
 class PlanViewModel(
@@ -63,6 +77,13 @@ class PlanViewModel(
                 ),
                 currency = settings.region.currency,
                 defaultBudget = settings.weeklyBudget,
+                eaters = settings.eaters,
+                diet = settings.diet,
+                allergies = settings.allergies,
+                targetKcal = settings.targetKcal,
+                targetProtein = settings.targetProtein,
+                targetFat = settings.targetFat,
+                targetCarbs = settings.targetCarbs,
             )
         }
     }
@@ -73,8 +94,12 @@ class PlanViewModel(
         context,
     ) { recipes, pantry, context ->
         context?.let { planContext ->
+            val allowed = recipes.filter { recipe ->
+                planContext.diet.allows(recipe) &&
+                    planContext.allergies.none { it.matches(recipe) }
+            }
             planner.candidates(
-                recipes = recipes,
+                recipes = allowed,
                 pantryNames = pantry.map { it.name },
                 prices = planContext.prices,
                 nutrition = planContext.nutrition,
@@ -94,6 +119,8 @@ class PlanViewModel(
             budget = budget.toBudgetOrNull() ?: context.defaultBudget,
             currency = context.currency,
             variant = variant,
+            eaters = context.eaters,
+            targetKcalPerDay = context.targetKcal.takeIf { it > 0 },
         )
     }.flowOn(Dispatchers.Default)
 
@@ -106,6 +133,11 @@ class PlanViewModel(
             plan = plan,
             budgetText = budget.ifBlank { context?.defaultBudget?.toBudgetText().orEmpty() },
             currency = context?.currency ?: "USD",
+            eaters = context?.eaters ?: 1,
+            targetKcal = context?.targetKcal ?: 2000,
+            targetProtein = context?.targetProtein ?: 100.0,
+            targetFat = context?.targetFat ?: 70.0,
+            targetCarbs = context?.targetCarbs ?: 250.0,
             isReady = plan != null,
         )
     }.stateIn(
@@ -121,6 +153,13 @@ class PlanViewModel(
                 prices = priceRepository.table(),
                 currency = "USD",
                 defaultBudget = 0.0,
+                eaters = 1,
+                diet = Diet.Any,
+                allergies = emptySet(),
+                targetKcal = 2000,
+                targetProtein = 100.0,
+                targetFat = 70.0,
+                targetCarbs = 250.0,
             )
         }
     }

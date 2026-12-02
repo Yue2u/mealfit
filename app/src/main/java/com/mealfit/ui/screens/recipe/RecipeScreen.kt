@@ -59,6 +59,8 @@ import com.mealfit.domain.model.Recipe
 import com.mealfit.domain.model.RecipeIngredient
 import com.mealfit.domain.nutrition.RecipeNutrition
 import com.mealfit.domain.pricing.RecipeCost
+import com.mealfit.domain.search.UnitSystem
+import com.mealfit.ui.common.formatIngredientMeasure
 import com.mealfit.ui.common.formatMoney
 import com.mealfit.ui.components.MealFitCard
 import com.mealfit.ui.components.PillBadge
@@ -124,6 +126,7 @@ private fun RecipeContent(
             nutrition = state.nutrition,
             cost = state.cost,
             addedToShopping = state.addedToShopping,
+            units = state.units,
             onAddMissing = onAddMissing,
             onAskChef = onAskChef,
             onBack = onBack,
@@ -138,6 +141,7 @@ private fun RecipeDetails(
     nutrition: RecipeNutrition?,
     cost: RecipeCost?,
     addedToShopping: Boolean,
+    units: UnitSystem,
     onAddMissing: () -> Unit,
     onAskChef: () -> Unit,
     onBack: () -> Unit,
@@ -215,6 +219,7 @@ private fun RecipeDetails(
                     IngredientList(
                         ingredients = ranked.have,
                         have = true,
+                        units = units,
                         modifier = Modifier.padding(horizontal = MealFitSpacing.lg),
                     )
                 }
@@ -239,6 +244,7 @@ private fun RecipeDetails(
                     IngredientList(
                         ingredients = ranked.missing,
                         have = false,
+                        units = units,
                         modifier = Modifier.padding(horizontal = MealFitSpacing.lg),
                     )
                 }
@@ -265,6 +271,7 @@ private fun RecipeDetails(
                 IngredientList(
                     ingredients = recipe.ingredients,
                     have = null,
+                    units = units,
                     modifier = Modifier.padding(horizontal = MealFitSpacing.lg),
                 )
             }
@@ -599,6 +606,7 @@ private fun ChefCta(onClick: () -> Unit, modifier: Modifier = Modifier) {
 private fun IngredientList(
     ingredients: List<RecipeIngredient>,
     have: Boolean?,
+    units: UnitSystem,
     modifier: Modifier = Modifier,
 ) {
     MealFitCard(
@@ -608,7 +616,7 @@ private fun IngredientList(
         contentPadding = PaddingValues(vertical = MealFitSpacing.xs),
     ) {
         ingredients.forEachIndexed { index, ingredient ->
-            IngredientRow(ingredient = ingredient, have = have)
+            IngredientRow(ingredient = ingredient, have = have, units = units)
             if (index < ingredients.lastIndex) {
                 HorizontalDivider(
                     modifier = Modifier.padding(start = 56.dp, end = MealFitSpacing.lg),
@@ -620,7 +628,7 @@ private fun IngredientList(
 }
 
 @Composable
-private fun IngredientRow(ingredient: RecipeIngredient, have: Boolean?) {
+private fun IngredientRow(ingredient: RecipeIngredient, have: Boolean?, units: UnitSystem) {
     val colors = MaterialTheme.colorScheme
     val tint = when (have) {
         true -> colors.primary
@@ -657,7 +665,7 @@ private fun IngredientRow(ingredient: RecipeIngredient, have: Boolean?) {
             )
             if (ingredient.measure.isNotBlank()) {
                 Text(
-                    text = ingredient.measure,
+                    text = formatIngredientMeasure(ingredient.measure, units),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )

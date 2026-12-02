@@ -29,6 +29,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -51,6 +52,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mealfit.R
 import com.mealfit.domain.planning.MealSlot
 import com.mealfit.domain.planning.PlanDay
+import com.mealfit.domain.planning.PlanShortfall
 import com.mealfit.domain.planning.PlannedMeal
 import com.mealfit.domain.planning.WeeklyPlan
 import com.mealfit.ui.common.formatMoney
@@ -99,7 +101,10 @@ private fun PlanContent(
     ) {
         if (plan != null && plan.days.isNotEmpty()) {
             item(key = "summary") {
-                PlanHero(plan = plan, locale = locale)
+                PlanHero(plan = plan, locale = locale, targetKcal = state.targetKcal)
+            }
+            item(key = "targets") {
+                TargetsCard(plan = plan, state = state)
             }
         }
 
@@ -148,9 +153,121 @@ private fun PlanContent(
     }
 }
 
+@Composable
+private fun TargetsCard(plan: WeeklyPlan, state: PlanUiState) {
+    val colors = MaterialTheme.colorScheme
+    MealFitCard(
+        modifier = Modifier.fillMaxWidth(),
+        containerColor = colors.surfaceContainerLow,
+    ) {
+        Column(
+            modifier = Modifier.padding(MealFitSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(MealFitSpacing.sm),
+        ) {
+            Text(
+                text = stringResource(R.string.plan_targets_title),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            plan.targetKcalPerDay?.let { target ->
+                val average = plan.averageKcalPerDay
+                if (average != null) {
+                    val averageInt = average.roundToInt()
+                    val message = when {
+                        plan.isOnCalorieTarget -> stringResource(R.string.plan_target_met)
+                        plan.shortfall == PlanShortfall.Budget -> stringResource(
+                            R.string.plan_target_budget,
+                            averageInt,
+                            target,
+                        )
+                        plan.shortfall == PlanShortfall.Nutrition ->
+                            stringResource(R.string.plan_target_nutrition)
+                        average > target -> stringResource(
+                            R.string.plan_target_over,
+                            averageInt,
+                            target,
+                        )
+                        else -> stringResource(
+                            R.string.plan_target_recipes,
+                            averageInt,
+                            target,
+                        )
+                    }
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (plan.isOnCalorieTarget) {
+                            colors.primary
+                        } else {
+                            colors.error
+                        },
+                    )
+                }
+            }
+            MacroTargetRow(
+                label = stringResource(R.string.plan_target_protein),
+                current = plan.averageProteinPerDay,
+                target = state.targetProtein,
+                color = colors.primary,
+            )
+            MacroTargetRow(
+                label = stringResource(R.string.plan_target_fat),
+                current = plan.averageFatPerDay,
+                target = state.targetFat,
+                color = colors.tertiary,
+            )
+            MacroTargetRow(
+                label = stringResource(R.string.plan_target_carbs),
+                current = plan.averageCarbsPerDay,
+                target = state.targetCarbs,
+                color = colors.secondary,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MacroTargetRow(
+    label: String,
+    current: Double?,
+    target: Double,
+    color: Color,
+) {
+    val fraction = if (target > 0 && current != null) {
+        (current / target).toFloat().coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = stringResource(
+                    R.string.plan_target_grams,
+                    current?.roundToInt() ?: 0,
+                    target.roundToInt(),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        LinearProgressIndicator(
+            progress = { fraction },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp),
+            color = color,
+            trackColor = color.copy(alpha = 0.16f),
+        )
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PlanHero(plan: WeeklyPlan, locale: Locale) {
+private fun PlanHero(plan: WeeklyPlan, locale: Locale, targetKcal: Int) {
     val fraction by animateFloatAsState(
         targetValue = if (plan.budget > 0) {
             (plan.totalCost / plan.budget).toFloat().coerceIn(0f, 1f)
@@ -226,10 +343,14 @@ private fun PlanHero(plan: WeeklyPlan, locale: Locale) {
         ) {
             val kcal = plan.averageKcalPerDay
             PillBadge(
-                text = if (kcal != null) {
-                    stringResource(R.string.plan_kcal_per_day, kcal.roundToInt())
-                } else {
-                    stringResource(R.string.plan_kcal_unknown)
+                text = when {
+                    kcal == null -> stringResource(R.string.plan_kcal_unknown)
+                    targetKcal > 0 -> stringResource(
+                        R.string.plan_kcal_target,
+                        kcal.roundToInt(),
+                        targetKcal,
+                    )
+                    else -> stringResource(R.string.plan_kcal_per_day, kcal.roundToInt())
                 },
                 containerColor = colors.surface.copy(alpha = 0.35f),
                 contentColor = onHero,
@@ -243,6 +364,13 @@ private fun PlanHero(plan: WeeklyPlan, locale: Locale) {
                 containerColor = colors.surface.copy(alpha = 0.35f),
                 contentColor = onHero,
             )
+            if (plan.eaters > 1) {
+                PillBadge(
+                    text = stringResource(R.string.plan_people, plan.eaters),
+                    containerColor = colors.surface.copy(alpha = 0.35f),
+                    contentColor = onHero,
+                )
+            }
         }
     }
 }
@@ -344,17 +472,22 @@ private fun DayCard(
                 meal = meal,
                 currency = currency,
                 locale = locale,
+                eaters = day.eaters,
                 onClick = { onRecipeClick(meal.recipe.id) },
             )
         }
     }
 }
 
+private fun formatPortions(value: Double, locale: Locale): String =
+    if (value % 1.0 == 0.0) value.toInt().toString() else String.format(locale, "%.1f", value)
+
 @Composable
 private fun MealRow(
     meal: PlannedMeal,
     currency: String,
     locale: Locale,
+    eaters: Int,
     onClick: () -> Unit,
 ) {
     val accent = meal.slot.accentColor()
@@ -390,7 +523,15 @@ private fun MealRow(
                 color = accent,
             )
             Text(
-                text = meal.recipe.name,
+                text = if (meal.portions == 1.0) {
+                    meal.recipe.name
+                } else {
+                    stringResource(
+                        R.string.plan_dish_with_portions,
+                        meal.recipe.name,
+                        formatPortions(meal.portions, locale),
+                    )
+                },
                 style = MaterialTheme.typography.bodyLarge,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -398,10 +539,10 @@ private fun MealRow(
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(
-                text = formatMoney(meal.costPerServing, currency, locale),
+                text = formatMoney(meal.totalCostPerPerson * eaters, currency, locale),
                 style = MaterialTheme.typography.labelLarge,
             )
-            meal.kcalPerServing?.let { kcal ->
+            meal.totalKcal?.let { kcal ->
                 Text(
                     text = stringResource(R.string.plan_kcal_meal, kcal.roundToInt()),
                     style = MaterialTheme.typography.bodySmall,

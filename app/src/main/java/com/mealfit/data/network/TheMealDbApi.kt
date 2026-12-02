@@ -16,6 +16,13 @@ interface TheMealDbApi {
         @Query("k") key: String = BuildConfig.MEALDB_API_KEY,
     ): MealsResponse
 
+    /** The free API returns the whole catalogue by first letter, ~790 meals total. */
+    @GET("search.php")
+    suspend fun searchByLetter(
+        @Query("f") letter: String,
+        @Query("k") key: String = BuildConfig.MEALDB_API_KEY,
+    ): MealsResponse
+
     @GET("lookup.php")
     suspend fun lookupById(
         @Query("i") id: String,

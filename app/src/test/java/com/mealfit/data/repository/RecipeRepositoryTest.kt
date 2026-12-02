@@ -60,12 +60,34 @@ class RecipeRepositoryTest {
                 .setBody(RESPONSE_JSON),
         )
 
-        val result = repository.refresh("")
+        val result = repository.refresh("chicken")
 
         assertTrue(result is Outcome.Ok)
         assertEquals(1, dao.count())
         assertEquals(2, dao.ingredients.size)
         assertEquals("Teriyaki Chicken Casserole", dao.recipes.getValue("52772").name)
+    }
+
+    @Test
+    fun `blank refresh asks every first letter and merges the catalogue`() = runTest {
+        server.enqueue(
+            MockResponse()
+                .setHeader("Content-Type", "application/json")
+                .setBody(RESPONSE_JSON),
+        )
+        repeat(25) {
+            server.enqueue(
+                MockResponse()
+                    .setHeader("Content-Type", "application/json")
+                    .setBody("""{"meals":[]}"""),
+            )
+        }
+
+        val result = repository.refresh("")
+
+        assertTrue(result is Outcome.Ok)
+        assertEquals(1, dao.count())
+        assertEquals(26, server.requestCount)
     }
 
     @Test

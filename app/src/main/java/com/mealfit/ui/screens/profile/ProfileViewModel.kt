@@ -13,6 +13,9 @@ import com.mealfit.domain.ai.ModelCatalog
 import com.mealfit.domain.ai.ModelStatus
 import com.mealfit.domain.location.Region
 import com.mealfit.domain.pricing.CurrencyRates
+import com.mealfit.domain.search.Allergen
+import com.mealfit.domain.search.Diet
+import com.mealfit.domain.search.UnitSystem
 import com.mealfit.ui.appViewModelFactory
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -40,6 +43,15 @@ data class ProfileUiState(
     val recommendedModelId: String? = null,
     val canDownloadSelected: Boolean = true,
     val wifiOnly: Boolean = true,
+    val weeklyBudget: Double = 0.0,
+    val eaters: Int = 1,
+    val diet: Diet = Diet.Any,
+    val allergies: Set<Allergen> = emptySet(),
+    val units: UnitSystem = UnitSystem.Metric,
+    val targetKcal: Int = 2000,
+    val targetProtein: Double = 100.0,
+    val targetFat: Double = 70.0,
+    val targetCarbs: Double = 250.0,
     val rates: CurrencyRates? = null,
     val ratesRefreshing: Boolean = false,
     val ratesError: String? = null,
@@ -51,6 +63,15 @@ private data class RegionUi(
     val regions: List<Region>,
     val detecting: Boolean,
     val message: ProfileMessage?,
+    val weeklyBudget: Double,
+    val eaters: Int,
+    val diet: Diet,
+    val allergies: Set<Allergen>,
+    val units: UnitSystem,
+    val targetKcal: Int,
+    val targetProtein: Double,
+    val targetFat: Double,
+    val targetCarbs: Double,
 )
 
 private data class ModelUi(
@@ -91,6 +112,15 @@ class ProfileViewModel(
             regions = regions,
             detecting = detecting,
             message = message,
+            weeklyBudget = settings.weeklyBudget,
+            eaters = settings.eaters,
+            diet = settings.diet,
+            allergies = settings.allergies,
+            units = settings.units,
+            targetKcal = settings.targetKcal,
+            targetProtein = settings.targetProtein,
+            targetFat = settings.targetFat,
+            targetCarbs = settings.targetCarbs,
         )
     }
 
@@ -121,6 +151,15 @@ class ProfileViewModel(
             regions = region.regions,
             detecting = region.detecting,
             message = region.message,
+            weeklyBudget = region.weeklyBudget,
+            eaters = region.eaters,
+            diet = region.diet,
+            allergies = region.allergies,
+            units = region.units,
+            targetKcal = region.targetKcal,
+            targetProtein = region.targetProtein,
+            targetFat = region.targetFat,
+            targetCarbs = region.targetCarbs,
             model = model.status,
             modelSpec = model.selected,
             models = modelManager.models,
@@ -178,6 +217,36 @@ class ProfileViewModel(
     fun selectModel(model: ChefModel) = modelManager.select(model)
 
     fun setWifiOnly(enabled: Boolean) = modelManager.setWifiOnly(enabled)
+
+    fun setEaters(count: Int) {
+        viewModelScope.launch { settingsRepository.setEaters(count) }
+    }
+
+    fun setDiet(diet: Diet) {
+        viewModelScope.launch { settingsRepository.setDiet(diet) }
+    }
+
+    fun toggleAllergy(allergen: Allergen) {
+        val current = uiState.value.allergies
+        val next = if (allergen in current) current - allergen else current + allergen
+        viewModelScope.launch { settingsRepository.setAllergies(next) }
+    }
+
+    fun setUnits(units: UnitSystem) {
+        viewModelScope.launch { settingsRepository.setUnits(units) }
+    }
+
+    fun setDailyTargets(kcal: Int, protein: Double, fat: Double, carbs: Double) {
+        viewModelScope.launch {
+            settingsRepository.setDailyTargets(kcal, protein, fat, carbs)
+        }
+    }
+
+    fun setWeeklyBudget(text: String) {
+        val amount = text.replace(',', '.').trim().toDoubleOrNull()?.takeIf { it > 0 } ?: return
+        val currency = uiState.value.region?.currency ?: return
+        viewModelScope.launch { settingsRepository.setBudget(amount, currency) }
+    }
 
     fun downloadModel() = modelManager.download()
 

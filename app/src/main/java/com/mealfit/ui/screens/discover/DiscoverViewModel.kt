@@ -15,6 +15,7 @@ import com.mealfit.domain.nutrition.NutritionCalculator
 import com.mealfit.domain.nutrition.NutritionTable
 import com.mealfit.domain.pricing.PriceCalculator
 import com.mealfit.domain.pricing.PriceTable
+import com.mealfit.domain.search.Allergen
 import com.mealfit.domain.search.Diet
 import com.mealfit.domain.search.IntentRouter
 import com.mealfit.domain.search.MealFilters
@@ -61,6 +62,8 @@ private data class RankedData(
 private data class Constraints(
     val onlyPantry: Boolean,
     val filters: MealFilters,
+    val diet: Diet,
+    val allergies: Set<Allergen>,
 )
 
 private data class PricingContext(
@@ -99,8 +102,17 @@ class DiscoverViewModel(
             initialValue = MealFilters(),
         )
 
-    private val constraints = combine(onlyPantry, routed) { only, filters ->
-        Constraints(onlyPantry = only, filters = filters)
+    private val constraints = combine(
+        onlyPantry,
+        routed,
+        settingsRepository.settings,
+    ) { only, filters, settings ->
+        Constraints(
+            onlyPantry = only,
+            filters = filters,
+            diet = settings.diet,
+            allergies = settings.allergies,
+        )
     }
 
     private val localizedPricing = combine(
@@ -127,10 +139,13 @@ class DiscoverViewModel(
         localizedPricing,
     ) { recipes, pantry, constraints, budget, context ->
         val filters = constraints.filters
+        val effectiveDiet = if (filters.diet != Diet.Any) filters.diet else constraints.diet
         val visible = recipes.filter { recipe ->
             val cuisineMatches = filters.cuisine == null ||
                 recipe.area?.equals(filters.cuisine, ignoreCase = true) == true
-            cuisineMatches && filters.diet.allows(recipe)
+            cuisineMatches &&
+                effectiveDiet.allows(recipe) &&
+                constraints.allergies.none { it.matches(recipe) }
         }
         val budgetPerServing = budget.toBudgetOrNull() ?: filters.maxCostPerServing
         val costs = if (context == null) {
@@ -205,8 +220,8 @@ class DiscoverViewModel(
             )
         }
         viewModelScope.launch {
-            if (repository.recipeCount() == 0) {
-                refreshCatalogue(query.value)
+            if (repository.recipeCount() < RecipeRepository.FULL_CATALOGUE_MIN_RECIPES) {
+                refreshCatalogue("")
             }
         }
         viewModelScope.launch {

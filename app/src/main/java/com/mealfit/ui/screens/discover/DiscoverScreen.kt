@@ -1,31 +1,48 @@
 package com.mealfit.ui.screens.discover
 
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Card
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,10 +50,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,6 +68,15 @@ import com.mealfit.data.network.DataError
 import com.mealfit.domain.matching.RankedRecipe
 import com.mealfit.domain.search.Diet
 import com.mealfit.ui.common.formatMoney
+import com.mealfit.ui.components.EmptyState
+import com.mealfit.ui.components.GradientHero
+import com.mealfit.ui.components.MealFitCard
+import com.mealfit.ui.components.MealFitClickableCard
+import com.mealfit.ui.components.PillBadge
+import com.mealfit.ui.components.SectionHeader
+import com.mealfit.ui.components.ShimmerBox
+import com.mealfit.ui.components.SoftProgressTrack
+import com.mealfit.ui.theme.MealFitSpacing
 
 @Composable
 fun DiscoverScreen(
@@ -67,6 +96,7 @@ fun DiscoverScreen(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DiscoverContent(
     state: DiscoverUiState,
@@ -79,71 +109,31 @@ private fun DiscoverContent(
     onRecipeClick: (String) -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
+    val showSkeleton = state.isRefreshing && state.items.isEmpty()
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(
+            horizontal = MealFitSpacing.screenHorizontal,
+            vertical = MealFitSpacing.screenVertical,
+        ),
+        verticalArrangement = Arrangement.spacedBy(MealFitSpacing.md),
     ) {
-        item(key = "search") {
-            OutlinedTextField(
-                value = state.query,
-                onValueChange = onQueryChange,
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                leadingIcon = {
-                    Icon(Icons.Filled.Search, contentDescription = null)
-                },
-                placeholder = { Text(stringResource(R.string.discover_search_hint)) },
+        item(key = "hero") {
+            DiscoverHero(
+                query = state.query,
+                onQueryChange = onQueryChange,
+                onClearQuery = { onQueryChange("") },
             )
         }
 
-        if (state.pantrySize > 0) {
-            item(key = "filter") {
-                FilterChip(
-                    selected = state.onlyPantry,
-                    onClick = onTogglePantry,
-                    label = { Text(stringResource(R.string.discover_match_pantry)) },
+        if (state.pantrySize > 0 || state.filters.hasFilters) {
+            item(key = "chips") {
+                FilterChipsRow(
+                    state = state,
+                    onTogglePantry = onTogglePantry,
+                    onClearFilters = onClearFilters,
                 )
-            }
-        }
-
-        if (state.filters.hasFilters) {
-            item(key = "smart_filters") {
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    state.filters.cuisine?.let { cuisine ->
-                        AssistChip(
-                            onClick = {},
-                            label = {
-                                Text(stringResource(R.string.discover_filter_cuisine, cuisine))
-                            },
-                        )
-                    }
-                    if (state.filters.diet != Diet.Any) {
-                        AssistChip(
-                            onClick = {},
-                            label = { Text(stringResource(state.filters.diet.labelRes())) },
-                        )
-                    }
-                    state.filters.maxCostPerServing?.let { maxCost ->
-                        AssistChip(
-                            onClick = {},
-                            label = {
-                                Text(
-                                    stringResource(
-                                        R.string.discover_filter_cost,
-                                        formatMoney(maxCost, state.currency, locale),
-                                    ),
-                                )
-                            },
-                        )
-                    }
-                    TextButton(onClick = onClearFilters) {
-                        Text(stringResource(R.string.discover_filter_clear))
-                    }
-                }
             }
         }
 
@@ -153,6 +143,7 @@ private fun DiscoverContent(
                 onValueChange = onBudgetChange,
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
+                shape = MaterialTheme.shapes.large,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 label = { Text(stringResource(R.string.discover_budget_label, state.currency)) },
                 placeholder = { Text(stringResource(R.string.discover_budget_hint)) },
@@ -166,12 +157,24 @@ private fun DiscoverContent(
                         }
                     }
                 },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                ),
             )
         }
 
         if (state.isRefreshing) {
             item(key = "progress") {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                LinearProgressIndicator(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(CircleShape),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                )
             }
         }
 
@@ -181,62 +184,298 @@ private fun DiscoverContent(
             }
         }
 
-        if (state.items.isEmpty() && !state.isRefreshing) {
-            item(key = "empty") {
-                Text(
-                    text = stringResource(
-                        if (state.budgetPerServing != null) {
-                            R.string.discover_empty_budget
-                        } else {
-                            R.string.discover_empty
-                        },
-                    ),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 24.dp),
+        if (state.items.isNotEmpty()) {
+            item(key = "results_header") {
+                SectionHeader(
+                    title = stringResource(R.string.discover_results_title),
+                    trailing = {
+                        PillBadge(
+                            text = pluralStringResource(
+                                R.plurals.discover_results_count,
+                                state.items.size,
+                                state.items.size,
+                            ),
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                    },
                 )
             }
         }
 
+        if (showSkeleton) {
+            items(count = 4, key = { "skeleton_$it" }) {
+                RecipeSkeleton()
+            }
+        }
+
+        if (state.items.isEmpty() && !showSkeleton) {
+            item(key = "empty") {
+                when {
+                    state.filters.hasFilters -> MealFitCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    ) {
+                        EmptyState(
+                            emoji = "🍽️",
+                            title = stringResource(R.string.discover_no_filter_match_title),
+                            message = stringResource(R.string.discover_no_filter_match_message),
+                            actionLabel = stringResource(R.string.discover_clear_filters),
+                            onAction = {
+                                onClearFilters()
+                                onClearBudget()
+                            },
+                        )
+                    }
+
+                    state.budgetPerServing != null -> MealFitCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    ) {
+                        EmptyState(
+                            emoji = "💸",
+                            title = stringResource(R.string.discover_budget_empty_title),
+                            message = stringResource(R.string.discover_empty_budget),
+                            actionLabel = stringResource(R.string.discover_filter_clear),
+                            onAction = onClearBudget,
+                        )
+                    }
+
+                    else -> MealFitCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    ) {
+                        EmptyState(
+                            emoji = "📡",
+                            title = stringResource(R.string.discover_empty_title),
+                            message = stringResource(R.string.discover_empty),
+                            actionLabel = stringResource(R.string.action_retry),
+                            onAction = onRetry,
+                        )
+                    }
+                }
+            }
+        }
+
         items(items = state.items, key = { it.recipe.id }) { ranked ->
-            RecipeRow(
+            RecipeCard(
                 ranked = ranked,
                 currency = state.currency,
                 showMatch = state.pantrySize > 0,
+                kcalPerServing = state.kcalByRecipe[ranked.recipe.id],
                 onClick = { onRecipeClick(ranked.recipe.id) },
+                modifier = Modifier.animateItem(),
             )
+        }
+
+        item(key = "bottom_space") {
+            Spacer(modifier = Modifier.height(MealFitSpacing.sm))
         }
     }
 }
 
 @Composable
-private fun RecipeRow(
+private fun DiscoverHero(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onClearQuery: () -> Unit,
+) {
+    GradientHero(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(R.string.discover_hero_title),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+        )
+        Text(
+            text = stringResource(R.string.discover_hero_subtitle),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f),
+            modifier = Modifier.padding(top = MealFitSpacing.xs),
+        )
+        Spacer(Modifier.height(MealFitSpacing.lg))
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            shape = CircleShape,
+            placeholder = {
+                Text(
+                    text = stringResource(R.string.discover_search_hint),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Filled.Search,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            trailingIcon = {
+                if (query.isNotEmpty()) {
+                    IconButton(onClick = onClearQuery) {
+                        Icon(
+                            imageVector = Icons.Filled.Clear,
+                            contentDescription = stringResource(R.string.discover_search_clear),
+                        )
+                    }
+                }
+            },
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                focusedBorderColor = Color.Transparent,
+                unfocusedBorderColor = Color.Transparent,
+            ),
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FilterChipsRow(
+    state: DiscoverUiState,
+    onTogglePantry: () -> Unit,
+    onClearFilters: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(MealFitSpacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (state.pantrySize > 0) {
+            FilterChip(
+                selected = state.onlyPantry,
+                onClick = onTogglePantry,
+                shape = CircleShape,
+                label = { Text(stringResource(R.string.discover_match_pantry)) },
+                colors = FilterChipDefaults.filterChipColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+            )
+        }
+        state.filters.cuisine?.let { cuisine ->
+            AssistChip(
+                onClick = {},
+                shape = CircleShape,
+                label = { Text(stringResource(R.string.discover_filter_cuisine, cuisine)) },
+                colors = AssistChipDefaults.assistChipColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    labelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ),
+            )
+        }
+        if (state.filters.diet != Diet.Any) {
+            AssistChip(
+                onClick = {},
+                shape = CircleShape,
+                label = { Text(stringResource(state.filters.diet.labelRes())) },
+                colors = AssistChipDefaults.assistChipColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    labelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ),
+            )
+        }
+        state.filters.maxCostPerServing?.let { maxCost ->
+            val locale = LocalConfiguration.current.locales[0]
+            AssistChip(
+                onClick = {},
+                shape = CircleShape,
+                label = {
+                    Text(
+                        stringResource(
+                            R.string.discover_filter_cost,
+                            formatMoney(maxCost, state.currency, locale),
+                        ),
+                    )
+                },
+                colors = AssistChipDefaults.assistChipColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    labelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ),
+            )
+        }
+        if (state.filters.hasFilters) {
+            TextButton(onClick = onClearFilters) {
+                Text(stringResource(R.string.discover_filter_clear))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RecipeCard(
     ranked: RankedRecipe,
     currency: String,
     showMatch: Boolean,
+    kcalPerServing: Int?,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val recipe = ranked.recipe
     val locale = LocalConfiguration.current.locales[0]
-    Card(
-        modifier = Modifier
+    val colors = MaterialTheme.colorScheme
+    MealFitClickableCard(
+        onClick = onClick,
+        modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .animateContentSize(),
+        contentPadding = PaddingValues(MealFitSpacing.sm),
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(MealFitSpacing.md),
         ) {
-            AsyncImage(
-                model = recipe.imageUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
+            Box(
                 modifier = Modifier
-                    .size(72.dp)
-                    .clip(RoundedCornerShape(12.dp)),
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    .size(104.dp)
+                    .clip(RoundedCornerShape(18.dp)),
+            ) {
+                AsyncImage(
+                    model = recipe.imageUrl,
+                    contentDescription = stringResource(R.string.discover_photo_cd, recipe.name),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    Color.Black.copy(alpha = 0.35f),
+                                ),
+                            ),
+                        ),
+                )
+                ranked.costPerServing?.let { cost ->
+                    PillBadge(
+                        text = formatMoney(cost, currency, locale),
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(MealFitSpacing.sm),
+                        containerColor = Color.Black.copy(alpha = 0.55f),
+                        contentColor = Color.White,
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(vertical = MealFitSpacing.xs),
+                verticalArrangement = Arrangement.spacedBy(MealFitSpacing.xs),
+            ) {
                 Text(
                     text = recipe.name,
                     style = MaterialTheme.typography.titleMedium,
@@ -247,42 +486,59 @@ private fun RecipeRow(
                 if (meta.isNotEmpty()) {
                     Text(
                         text = meta,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
-                ranked.costPerServing?.let { cost ->
-                    Text(
-                        text = stringResource(R.string.discover_cost, formatMoney(cost, currency, locale)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (showMatch && ranked.total > 0) {
-                    Text(
-                        text = stringResource(
-                            R.string.discover_uses,
-                            ranked.have.size,
-                            ranked.total,
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    if (ranked.missing.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.discover_nothing_to_buy),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(MealFitSpacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(MealFitSpacing.xs),
+                ) {
+                    if (kcalPerServing != null) {
+                        PillBadge(
+                            text = stringResource(R.string.plan_kcal_meal, kcalPerServing),
+                            containerColor = colors.tertiaryContainer,
+                            contentColor = colors.onTertiaryContainer,
                         )
-                    } else {
-                        Text(
-                            text = pluralStringResource(
-                                R.plurals.missing_ingredient_count,
-                                ranked.missing.size,
-                                ranked.missing.size,
+                    }
+                    if (showMatch && ranked.total > 0) {
+                        PillBadge(
+                            text = stringResource(
+                                R.string.discover_uses,
+                                ranked.have.size,
+                                ranked.total,
                             ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            containerColor = colors.primaryContainer,
+                            contentColor = colors.onPrimaryContainer,
+                        )
+                    }
+                }
+
+                if (showMatch && ranked.total > 0) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SoftProgressTrack(
+                            fraction = ranked.coverage,
+                            modifier = Modifier.weight(1f),
+                            height = 6.dp,
+                        )
+                        Spacer(Modifier.width(MealFitSpacing.sm))
+                        Text(
+                            text = if (ranked.missing.isEmpty()) {
+                                stringResource(R.string.discover_nothing_to_buy)
+                            } else {
+                                pluralStringResource(
+                                    R.plurals.missing_ingredient_count,
+                                    ranked.missing.size,
+                                    ranked.missing.size,
+                                )
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (ranked.missing.isEmpty()) colors.primary else colors.onSurfaceVariant,
                         )
                     }
                 } else {
@@ -293,7 +549,7 @@ private fun RecipeRow(
                             recipe.ingredients.size,
                         ),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = colors.onSurfaceVariant,
                     )
                 }
             }
@@ -302,20 +558,70 @@ private fun RecipeRow(
 }
 
 @Composable
+private fun RecipeSkeleton() {
+    MealFitCard(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(MealFitSpacing.sm),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(MealFitSpacing.md)) {
+            ShimmerBox(
+                modifier = Modifier
+                    .size(104.dp),
+                shape = RoundedCornerShape(18.dp),
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(vertical = MealFitSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(MealFitSpacing.sm),
+            ) {
+                ShimmerBox(
+                    modifier = Modifier
+                        .fillMaxWidth(0.85f)
+                        .height(18.dp),
+                    shape = MaterialTheme.shapes.small,
+                )
+                ShimmerBox(
+                    modifier = Modifier
+                        .fillMaxWidth(0.55f)
+                        .height(12.dp),
+                )
+                ShimmerBox(
+                    modifier = Modifier
+                        .fillMaxWidth(0.7f)
+                        .height(22.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun ErrorBanner(error: DataError, onRetry: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    MealFitCard(
+        modifier = Modifier.fillMaxWidth(),
+        containerColor = MaterialTheme.colorScheme.errorContainer,
+    ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(MealFitSpacing.sm),
         ) {
+            Icon(
+                imageVector = Icons.Filled.Warning,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onErrorContainer,
+            )
             Text(
                 text = error.toMessage(),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
+                color = MaterialTheme.colorScheme.onErrorContainer,
                 modifier = Modifier.weight(1f),
             )
             TextButton(onClick = onRetry) {
-                Text(stringResource(R.string.action_retry))
+                Text(
+                    text = stringResource(R.string.action_retry),
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                )
             }
         }
     }

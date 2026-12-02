@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Строки визуального обновления. Отдельный файл, чтобы не конфликтовать
+     с параллельной работой над другими экранами. -->
+<resources>
+    <!-- Pantry -->
+    <string name="pantry_hero_kicker">Ваша кухня</string>
+    <string name="pantry_items_title">В кладовой</string>
+    <string name="pantry_add_title">Добавить продукт</string>
+    <string name="pantry_empty_title">Кладовая пока пуста</string>
+    <string name="pantry_empty_hint">Добавьте первый продукт выше — и мы сразу подберём блюда.</string>
+
+    <!-- Discover -->
+    <string name="discover_hero_title">Что готовим?</string>
+    <string name="discover_hero_subtitle">Блюда под вашу кладовую, бюджет и вкусы.</string>
+    <string name="discover_empty_title">Нечего показать</string>
+    <string name="discover_budget_empty_title">Ничего не укладывается в бюджет</string>
+    <string name="discover_search_clear">Очистить поиск</string>
+    <string name="discover_filters_title">Умные фильтры</string>
+    <string name="discover_no_filter_match_title">Нет блюд под эти фильтры</string>
+    <string name="discover_no_filter_match_message">Попробуйте другую кухню или диету, увеличьте бюджет — или сбросьте фильтры.</string>
+    <string name="discover_clear_filters">Сбросить фильтры</string>
+    <string name="discover_results_title">Рецепты</string>
+    <string name="discover_loading">Подбираем блюда…</string>
+    <string name="discover_photo_cd">Фото блюда «%1$s»</string>
+
+    <!-- Recipe -->
+    <string name="recipe_macro_protein">Белки</string>
+    <string name="recipe_macro_fat">Жиры</string>
+    <string name="recipe_macro_carbs">Углеводы</string>
+    <string name="recipe_grams">%1$s г</string>
+    <string name="recipe_have_summary">%1$d из %2$d уже в кладовой</string>
+    <string name="recipe_photo_cd">Фото блюда «%1$s»</string>
+    <string name="recipe_chef_cta_subtitle">Замены, порции и советы от офлайн-шефа.</string>
+
+    <!-- Plan -->
+    <string name="plan_empty_title">Плана пока нет</string>
+    <string name="plan_budget_used">Использовано бюджета</string>
+    <string name="plan_over_budget_short">Сверх бюджета</string>
+    <string name="plan_under_budget_short">В рамках бюджета</string>
+
+    <!-- Shopping -->
+    <string name="shopping_progress_title">Прогресс покупок</string>
+    <string name="shopping_all_done">Всё готово. Приятного приготовления!</string>
+    <string name="shopping_group_todo">Нужно купить</string>
+    <string name="shopping_group_done">В корзине</string>
+    <string name="shopping_empty_title">Пока нечего покупать</string>
+
+    <plurals name="discover_results_count">
+        <item quantity="one">%d блюдо</item>
+        <item quantity="few">%d блюда</item>
+        <item quantity="many">%d блюд</item>
+        <item quantity="other">%d блюда</item>
+    </plurals>
+
+    <plurals name="shopping_progress_count">
+        <item quantity="one">%1$d из %2$d готово</item>
+        <item quantity="few">%1$d из %2$d готово</item>
+        <item quantity="many">%1$d из %2$d готово</item>
+        <item quantity="other">%1$d из %2$d готово</item>
+    </plurals>
+</resources>

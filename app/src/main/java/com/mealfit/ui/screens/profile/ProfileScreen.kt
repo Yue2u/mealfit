@@ -46,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mealfit.R
 import com.mealfit.domain.ai.ChefModel
+import com.mealfit.domain.ai.ModelTier
 import com.mealfit.domain.ai.ModelStatus
 import com.mealfit.domain.location.Region
 import com.mealfit.ui.common.rememberFileSize
@@ -500,7 +501,7 @@ private fun ModelRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = model.summary,
+                    text = model.summaryText(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -515,6 +516,15 @@ private fun ModelRow(
         }
     }
 }
+
+@Composable
+private fun ChefModel.summaryText(): String = stringResource(
+    when (tier) {
+        ModelTier.LITE -> R.string.model_tier_lite_summary
+        ModelTier.BALANCED -> R.string.model_tier_balanced_summary
+        ModelTier.QUALITY -> R.string.model_tier_quality_summary
+    },
+)
 
 @Composable
 private fun CityPicker(

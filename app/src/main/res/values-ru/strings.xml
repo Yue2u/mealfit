@@ -137,6 +137,9 @@
     <string name="profile_ai_needs_ram">Нужно %1$d ГБ RAM</string>
     <string name="profile_ai_no_space">Недостаточно свободного места для этой модели.</string>
     <string name="profile_ai_one_at_a_time">На диске хранится одна модель: при скачивании другой текущий файл удаляется.</string>
+    <string name="model_tier_lite_summary">Быстрая и маленькая. Хороша для коротких ответов и цифр, слабее в открытых вопросах.</string>
+    <string name="model_tier_balanced_summary">Баланс: сильные общие ответы, быстро работает на CPU, нужно 8 ГБ RAM.</string>
+    <string name="model_tier_quality_summary">Лучшие ответы, нужно 12 ГБ RAM и около 4 ГБ свободного места.</string>
     <string name="profile_ai_missing">Не установлена. Офлайн-шеф всё равно отвечает по данным рецептов.</string>
     <string name="profile_ai_download">Скачать модель (%1$s)</string>
     <string name="profile_ai_downloading">Скачано %1$s из %2$s</string>

@@ -137,6 +137,9 @@
     <string name="profile_ai_needs_ram">Needs %1$d GB RAM</string>
     <string name="profile_ai_no_space">Not enough free storage for this model.</string>
     <string name="profile_ai_one_at_a_time">Only one model is kept on disk; downloading another removes the current file.</string>
+    <string name="model_tier_lite_summary">Fast and tiny. Good for short answers and numbers, weak at open questions.</string>
+    <string name="model_tier_balanced_summary">Balanced: strong general answers, fast on CPU, needs 8 GB RAM.</string>
+    <string name="model_tier_quality_summary">Best answers, needs 12 GB RAM and about 4 GB of free storage.</string>
     <string name="profile_ai_missing">Not installed. The offline chef still answers from recipe data.</string>
     <string name="profile_ai_download">Download model (%1$s)</string>
     <string name="profile_ai_downloading">Downloading %1$s of %2$s</string>

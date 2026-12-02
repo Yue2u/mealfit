@@ -20,8 +20,6 @@ data class ChefModel(
     val url: String,
     val sizeBytes: Long,
     val minRamBytes: Long,
-    /** Short honest line about speed and quality, shown in the picker. */
-    val summary: String,
 ) {
     val sizeGb: Double
         get() = sizeBytes / BYTES_PER_GB
@@ -66,7 +64,6 @@ object ModelCatalog {
         url = "https://huggingface.co/litert-community/Qwen3-0.6B/resolve/main/Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm",
         sizeBytes = 343_490_560L,
         minRamBytes = 2L * 1_000_000_000,
-        summary = "Fast and tiny. Good for short answers and numbers, weak at open questions.",
     )
 
     val balanced = ChefModel(
@@ -77,7 +74,6 @@ object ModelCatalog {
         url = "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm",
         sizeBytes = 2_588_147_712L,
         minRamBytes = 7_500_000_000L,
-        summary = "Balanced: strong general answers, fast on CPU, needs 8 GB RAM.",
     )
 
     val quality = ChefModel(
@@ -88,7 +84,6 @@ object ModelCatalog {
         url = "https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm/resolve/main/gemma-4-E4B-it.litertlm",
         sizeBytes = 3_659_530_240L,
         minRamBytes = 11_500_000_000L,
-        summary = "Best answers, needs 12 GB RAM and about 4 GB of free storage.",
     )
 
     val all: List<ChefModel> = listOf(lite, balanced, quality)

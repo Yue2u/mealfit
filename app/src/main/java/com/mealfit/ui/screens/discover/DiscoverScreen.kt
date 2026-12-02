@@ -1,6 +1,7 @@
 package com.mealfit.ui.screens.discover
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,11 +12,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -43,6 +46,7 @@ import coil3.compose.AsyncImage
 import com.mealfit.R
 import com.mealfit.data.network.DataError
 import com.mealfit.domain.matching.RankedRecipe
+import com.mealfit.domain.search.Diet
 import com.mealfit.ui.common.formatMoney
 
 @Composable
@@ -57,6 +61,7 @@ fun DiscoverScreen(
         onBudgetChange = viewModel::onBudgetChange,
         onClearBudget = viewModel::clearBudget,
         onTogglePantry = viewModel::togglePantryOnly,
+        onClearFilters = viewModel::clearFilters,
         onRetry = viewModel::retry,
         onRecipeClick = onRecipeClick,
     )
@@ -69,9 +74,11 @@ private fun DiscoverContent(
     onBudgetChange: (String) -> Unit,
     onClearBudget: () -> Unit,
     onTogglePantry: () -> Unit,
+    onClearFilters: () -> Unit,
     onRetry: () -> Unit,
     onRecipeClick: (String) -> Unit,
 ) {
+    val locale = LocalConfiguration.current.locales[0]
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
@@ -97,6 +104,46 @@ private fun DiscoverContent(
                     onClick = onTogglePantry,
                     label = { Text(stringResource(R.string.discover_match_pantry)) },
                 )
+            }
+        }
+
+        if (state.filters.hasFilters) {
+            item(key = "smart_filters") {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    state.filters.cuisine?.let { cuisine ->
+                        AssistChip(
+                            onClick = {},
+                            label = {
+                                Text(stringResource(R.string.discover_filter_cuisine, cuisine))
+                            },
+                        )
+                    }
+                    if (state.filters.diet != Diet.Any) {
+                        AssistChip(
+                            onClick = {},
+                            label = { Text(stringResource(state.filters.diet.labelRes())) },
+                        )
+                    }
+                    state.filters.maxCostPerServing?.let { maxCost ->
+                        AssistChip(
+                            onClick = {},
+                            label = {
+                                Text(
+                                    stringResource(
+                                        R.string.discover_filter_cost,
+                                        formatMoney(maxCost, state.currency, locale),
+                                    ),
+                                )
+                            },
+                        )
+                    }
+                    TextButton(onClick = onClearFilters) {
+                        Text(stringResource(R.string.discover_filter_clear))
+                    }
+                }
             }
         }
 
@@ -280,4 +327,10 @@ private fun DataError.toMessage(): String = when (this) {
     is DataError.Http -> stringResource(R.string.error_http, code)
     DataError.Parse -> stringResource(R.string.error_parse)
     is DataError.Unknown -> stringResource(R.string.error_unknown)
+}
+
+private fun Diet.labelRes(): Int = when (this) {
+    Diet.Any -> R.string.discover_filter_any
+    Diet.Vegetarian -> R.string.discover_filter_vegetarian
+    Diet.Vegan -> R.string.discover_filter_vegan
 }

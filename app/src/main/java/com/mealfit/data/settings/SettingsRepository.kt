@@ -1,6 +1,7 @@
 package com.mealfit.data.settings
 
 import android.content.Context
+import android.content.res.Resources
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.doublePreferencesKey
@@ -14,7 +15,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import java.io.IOException
-import java.util.Locale
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "mealfit_settings")
 
@@ -37,7 +37,7 @@ class SettingsRepository(
             val catalog = regions.catalog()
             val savedCode = preferences[REGION_CODE]
             val savedRegion = savedCode?.let(catalog::byCode)
-            val region = savedRegion ?: catalog.regionForCountry(Locale.getDefault().country)
+            val region = savedRegion ?: catalog.regionForCountry(systemCountry)
             val savedCity = preferences[CITY]
             val city = savedCity
                 ?.takeIf { savedRegion?.code == region.code }
@@ -74,6 +74,13 @@ class SettingsRepository(
     }
 
     private companion object {
+        /**
+         * The system country, not the per-app UI language: a Russian UI on a
+         * US phone still starts with US prices.
+         */
+        val systemCountry: String
+            get() = Resources.getSystem().configuration.locales[0].country
+
         val REGION_CODE = stringPreferencesKey("region_code")
         val CITY = stringPreferencesKey("city")
         val WEEKLY_BUDGET = doublePreferencesKey("weekly_budget")

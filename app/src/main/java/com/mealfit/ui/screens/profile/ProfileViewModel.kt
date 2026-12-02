@@ -2,9 +2,12 @@ package com.mealfit.ui.screens.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mealfit.data.ai.ModelManager
 import com.mealfit.data.location.LocationRepository
 import com.mealfit.data.location.RegionRepository
 import com.mealfit.data.settings.SettingsRepository
+import com.mealfit.domain.ai.ModelSpec
+import com.mealfit.domain.ai.ModelStatus
 import com.mealfit.domain.location.Region
 import com.mealfit.ui.appViewModelFactory
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,12 +29,14 @@ data class ProfileUiState(
     val regions: List<Region> = emptyList(),
     val detecting: Boolean = false,
     val message: ProfileMessage? = null,
+    val model: ModelStatus = ModelStatus.Missing,
 )
 
 class ProfileViewModel(
     private val settingsRepository: SettingsRepository,
     private val locationRepository: LocationRepository,
     regionRepository: RegionRepository,
+    private val modelManager: ModelManager,
 ) : ViewModel() {
 
     private val regions = MutableStateFlow<List<Region>>(emptyList())
@@ -43,13 +48,15 @@ class ProfileViewModel(
         regions,
         detecting,
         message,
-    ) { settings, regions, detecting, message ->
+        modelManager.status,
+    ) { settings, regions, detecting, message, model ->
         ProfileUiState(
             region = settings.region,
             city = settings.city,
             regions = regions,
             detecting = detecting,
             message = message,
+            model = model,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -94,12 +101,21 @@ class ProfileViewModel(
         message.value = null
     }
 
+    fun downloadModel() = modelManager.download()
+
+    fun deleteModel() = modelManager.delete()
+
+    fun retryModel() = modelManager.refresh()
+
+    val modelDisplayName: String get() = ModelSpec.DISPLAY_NAME
+
     companion object {
         val Factory = appViewModelFactory { container ->
             ProfileViewModel(
                 settingsRepository = container.settingsRepository,
                 locationRepository = container.locationRepository,
                 regionRepository = container.regionRepository,
+                modelManager = container.modelManager,
             )
         }
     }

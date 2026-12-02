@@ -56,6 +56,12 @@ class MeasureParserTest {
         assertNull(rawGrams("2", "unknown thing"))
     }
 
+    @Test
+    fun `rejects implausible fat amounts from user-generated recipes`() {
+        assertNull(rawGrams("1 1/2 L", "olive oil"))
+        assertEquals(460.0, grams("500ml", "olive oil"), 0.01)
+    }
+
     private fun grams(measure: String, ingredient: String): Double =
         requireNotNull(rawGrams(measure, ingredient)) { "expected grams for '$measure' / $ingredient" }
 

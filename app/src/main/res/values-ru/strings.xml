@@ -28,6 +28,12 @@
     <string name="discover_budget_clear">Сбросить бюджет</string>
     <string name="discover_cost">≈ %1$s за порцию</string>
     <string name="discover_empty_budget">Ни одно блюдо не укладывается в бюджет. Увеличьте его или сбросьте фильтр.</string>
+    <string name="discover_filter_cuisine">Кухня: %1$s</string>
+    <string name="discover_filter_cost">Дешевле %1$s</string>
+    <string name="discover_filter_clear">Сбросить</string>
+    <string name="discover_filter_vegetarian">Вегетарианское</string>
+    <string name="discover_filter_vegan">Веганское</string>
+    <string name="discover_filter_any">Любая диета</string>
 
     <!-- Recipe -->
     <string name="recipe_back">Назад</string>
@@ -46,6 +52,29 @@
     <string name="recipe_cost_title">Примерная стоимость</string>
     <string name="recipe_cost_per_serving">%1$s за порцию</string>
     <string name="recipe_cost_partial">Учтено %1$d из %2$d ингредиентов с известной ценой</string>
+    <string name="recipe_ask_chef">Спросить шефа</string>
+
+    <!-- Chef -->
+    <string name="chef_title">Шеф</string>
+    <string name="chef_subtitle">Спросите об этом рецепте. Ответы остаются на устройстве.</string>
+    <string name="chef_input_hint">Спросите об этом рецепте</string>
+    <string name="chef_send">Отправить</string>
+    <string name="chef_thinking">Думаю…</string>
+    <string name="chef_source_model">Локальная модель</string>
+    <string name="chef_source_offline">Офлайн-шеф</string>
+    <string name="chef_suggest_replace">Чем заменить ингредиент?</string>
+    <string name="chef_suggest_kcal">Сколько калорий на порцию?</string>
+    <string name="chef_suggest_cost">Сколько это стоит?</string>
+    <string name="chef_suggest_scale">Пересчитать на 2 порции</string>
+    <string name="chef_model_title">Локальная ИИ-модель</string>
+    <string name="chef_model_missing">Офлайн-шеф уже отвечает по данным рецепта. Скачайте модель один раз для свободных ответов.</string>
+    <string name="chef_model_download">Скачать модель (%1$s)</string>
+    <string name="chef_model_downloading">Скачано %1$s из %2$s</string>
+    <string name="chef_model_ready">Модель готова (%1$s)</string>
+    <string name="chef_model_loading">Загружаю модель…</string>
+    <string name="chef_model_failed">Ошибка модели: %1$s</string>
+    <string name="chef_model_retry">Повторить загрузку</string>
+    <string name="chef_offline_hint">Без модели ответы даёт встроенный офлайн-шеф.</string>
 
     <!-- Shopping -->
     <string name="shopping_empty">Список покупок пуст. Откройте рецепт и добавьте недостающие ингредиенты.</string>
@@ -92,6 +121,12 @@
     <string name="profile_message_unavailable">Не удалось определить местоположение. Выберите регион вручную.</string>
     <string name="profile_message_dismiss">Скрыть</string>
     <string name="profile_prices_note">Цены — приблизительная офлайн-оценка, а не чеки из магазина. При смене региона все блюда пересчитываются.</string>
+    <string name="profile_ai_title">ИИ-модель шефа</string>
+    <string name="profile_ai_missing">Не установлена. Офлайн-шеф всё равно отвечает по данным рецептов.</string>
+    <string name="profile_ai_download">Скачать модель (%1$s)</string>
+    <string name="profile_ai_downloading">Скачано %1$s из %2$s</string>
+    <string name="profile_ai_ready">%1$s готова (%2$s)</string>
+    <string name="profile_ai_delete">Удалить модель</string>
 
     <!-- Common -->
     <string name="common_coming_soon">Появится на следующем шаге</string>

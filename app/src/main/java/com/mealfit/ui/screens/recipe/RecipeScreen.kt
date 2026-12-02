@@ -24,6 +24,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,6 +55,7 @@ import kotlin.math.roundToInt
 fun RecipeScreen(
     recipeId: String,
     onBack: () -> Unit,
+    onAskChef: () -> Unit,
 ) {
     val viewModel: RecipeViewModel = viewModel(
         factory = remember(recipeId) { RecipeViewModel.factory(recipeId) },
@@ -63,6 +65,7 @@ fun RecipeScreen(
         state = state,
         onBack = onBack,
         onAddMissing = viewModel::addMissingToShoppingList,
+        onAskChef = onAskChef,
     )
 }
 
@@ -71,6 +74,7 @@ private fun RecipeContent(
     state: RecipeUiState,
     onBack: () -> Unit,
     onAddMissing: () -> Unit,
+    onAskChef: () -> Unit,
 ) {
     when {
         state.isLoading -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -98,6 +102,7 @@ private fun RecipeContent(
             cost = state.cost,
             addedToShopping = state.addedToShopping,
             onAddMissing = onAddMissing,
+            onAskChef = onAskChef,
             onBack = onBack,
         )
     }
@@ -111,6 +116,7 @@ private fun RecipeDetails(
     cost: RecipeCost?,
     addedToShopping: Boolean,
     onAddMissing: () -> Unit,
+    onAskChef: () -> Unit,
     onBack: () -> Unit,
 ) {
     val steps = remember(recipe.instructions) { recipe.instructions.toSteps() }
@@ -172,6 +178,17 @@ private fun RecipeDetails(
         if (cost != null) {
             item(key = "cost") {
                 CostCard(cost = cost)
+            }
+        }
+
+        item(key = "ask_chef") {
+            OutlinedButton(
+                onClick = onAskChef,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+            ) {
+                Text(stringResource(R.string.recipe_ask_chef))
             }
         }
 

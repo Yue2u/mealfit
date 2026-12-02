@@ -26,6 +26,11 @@ android {
         versionName = "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        ndk {
+            // POCO (arm64) plus the x86_64 emulator; skip 32-bit to keep the APK smaller.
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
     }
 
     buildTypes {
@@ -91,6 +96,7 @@ dependencies {
     ksp(libs.androidx.room.compiler)
 
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.mediapipe.tasks.genai)
 
     implementation(libs.retrofit)
     implementation(libs.retrofit.kotlinx.serialization)

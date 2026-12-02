@@ -7,6 +7,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.mealfit.ui.screens.discover.DiscoverScreen
+import com.mealfit.ui.screens.chef.ChefScreen
 import com.mealfit.ui.screens.pantry.PantryScreen
 import com.mealfit.ui.screens.plan.PlanScreen
 import com.mealfit.ui.screens.profile.ProfileScreen
@@ -39,6 +40,14 @@ fun MealFitNavHost(
         composable<RecipeRoute> { entry ->
             val route = entry.toRoute<RecipeRoute>()
             RecipeScreen(
+                recipeId = route.id,
+                onBack = { navController.popBackStack() },
+                onAskChef = { navController.navigate(ChefRoute(route.id)) },
+            )
+        }
+        composable<ChefRoute> { entry ->
+            val route = entry.toRoute<ChefRoute>()
+            ChefScreen(
                 recipeId = route.id,
                 onBack = { navController.popBackStack() },
             )

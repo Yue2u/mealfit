@@ -14,6 +14,9 @@ import com.mealfit.domain.matching.RankedRecipe
 import com.mealfit.domain.nutrition.NutritionTable
 import com.mealfit.domain.pricing.PriceCalculator
 import com.mealfit.domain.pricing.PriceTable
+import com.mealfit.domain.search.Diet
+import com.mealfit.domain.search.IntentRouter
+import com.mealfit.domain.search.MealFilters
 import com.mealfit.ui.appViewModelFactory
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -25,6 +28,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -35,6 +39,7 @@ data class DiscoverUiState(
     val pantrySize: Int = 0,
     val onlyPantry: Boolean = false,
     val budgetPerServing: Double? = null,
+    val filters: MealFilters = MealFilters(),
     val currency: String = "USD",
     val isRefreshing: Boolean = false,
     val error: DataError? = null,
@@ -46,6 +51,12 @@ private data class RankedData(
     val onlyPantry: Boolean,
     val budgetText: String,
     val budgetPerServing: Double?,
+    val filters: MealFilters,
+)
+
+private data class Constraints(
+    val onlyPantry: Boolean,
+    val filters: MealFilters,
 )
 
 private data class PricingContext(
@@ -64,6 +75,7 @@ class DiscoverViewModel(
 
     private val engine = MealEngine()
     private val calculator = PriceCalculator()
+    private val router = IntentRouter()
 
     private val query = MutableStateFlow("")
     private val budgetText = MutableStateFlow("")
@@ -71,6 +83,20 @@ class DiscoverViewModel(
     private val isRefreshing = MutableStateFlow(false)
     private val error = MutableStateFlow<DataError?>(null)
     private val pricing = MutableStateFlow<PricingContext?>(null)
+
+    private val routed = query
+        .debounce(QUERY_DEBOUNCE_MS)
+        .map(router::route)
+        .distinctUntilChanged()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = MealFilters(),
+        )
+
+    private val constraints = combine(onlyPantry, routed) { only, filters ->
+        Constraints(onlyPantry = only, filters = filters)
+    }
 
     private val localizedPricing = combine(
         pricing,
@@ -80,20 +106,23 @@ class DiscoverViewModel(
     }
 
     private val ranked = combine(
-        query
-            .debounce(QUERY_DEBOUNCE_MS)
-            .distinctUntilChanged()
-            .flatMapLatest { repository.observeRecipes(it) },
+        routed.flatMapLatest { repository.observeRecipes(it.query) },
         pantryRepository.observeItems(),
-        onlyPantry,
+        constraints,
         budgetText,
         localizedPricing,
-    ) { recipes, pantry, only, budget, context ->
-        val budgetPerServing = budget.toBudgetOrNull()
+    ) { recipes, pantry, constraints, budget, context ->
+        val filters = constraints.filters
+        val visible = recipes.filter { recipe ->
+            val cuisineMatches = filters.cuisine == null ||
+                recipe.area?.equals(filters.cuisine, ignoreCase = true) == true
+            cuisineMatches && filters.diet.allows(recipe)
+        }
+        val budgetPerServing = budget.toBudgetOrNull() ?: filters.maxCostPerServing
         val costs = if (context == null) {
             emptyMap()
         } else {
-            recipes.associate { recipe ->
+            visible.associate { recipe ->
                 recipe.id to calculator
                     .perServing(recipe, context.prices, context.nutrition)
                     ?.takeIf { it.isRepresentative }
@@ -102,16 +131,17 @@ class DiscoverViewModel(
         }
         RankedData(
             items = engine.rank(
-                recipes = recipes,
+                recipes = visible,
                 pantry = pantry,
-                onlyWithMatches = only,
+                onlyWithMatches = constraints.onlyPantry,
                 budgetPerServing = budgetPerServing,
                 costFor = { recipe -> costs[recipe.id] },
             ),
             pantrySize = pantry.size,
-            onlyPantry = only,
+            onlyPantry = constraints.onlyPantry,
             budgetText = budget,
             budgetPerServing = budgetPerServing,
+            filters = filters,
         )
     }
 
@@ -129,6 +159,7 @@ class DiscoverViewModel(
             pantrySize = data.pantrySize,
             onlyPantry = data.onlyPantry,
             budgetPerServing = data.budgetPerServing,
+            filters = data.filters,
             currency = settings.region.currency,
             isRefreshing = refreshing,
             error = error,
@@ -152,11 +183,11 @@ class DiscoverViewModel(
             }
         }
         viewModelScope.launch {
-            query
+            routed
                 .drop(1)
                 .debounce(NETWORK_DEBOUNCE_MS)
                 .distinctUntilChanged()
-                .collect(::refreshCatalogue)
+                .collect { filters -> refreshCatalogue(filters.query) }
         }
     }
 
@@ -176,8 +207,12 @@ class DiscoverViewModel(
         onlyPantry.value = !onlyPantry.value
     }
 
+    fun clearFilters() {
+        query.value = routed.value.query
+    }
+
     fun retry() {
-        refreshCatalogue(query.value)
+        refreshCatalogue(routed.value.query)
     }
 
     private fun refreshCatalogue(query: String) {

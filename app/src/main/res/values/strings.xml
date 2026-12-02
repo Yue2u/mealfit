@@ -28,6 +28,12 @@
     <string name="discover_budget_clear">Clear budget</string>
     <string name="discover_cost">≈ %1$s per serving</string>
     <string name="discover_empty_budget">No dishes fit this budget. Raise it or clear the filter.</string>
+    <string name="discover_filter_cuisine">%1$s cuisine</string>
+    <string name="discover_filter_cost">Under %1$s</string>
+    <string name="discover_filter_clear">Clear</string>
+    <string name="discover_filter_vegetarian">Vegetarian</string>
+    <string name="discover_filter_vegan">Vegan</string>
+    <string name="discover_filter_any">Any diet</string>
 
     <!-- Recipe -->
     <string name="recipe_back">Back</string>
@@ -46,6 +52,29 @@
     <string name="recipe_cost_title">Estimated cost</string>
     <string name="recipe_cost_per_serving">%1$s per serving</string>
     <string name="recipe_cost_partial">Based on %1$d of %2$d ingredients with known prices</string>
+    <string name="recipe_ask_chef">Ask the chef</string>
+
+    <!-- Chef -->
+    <string name="chef_title">Chef</string>
+    <string name="chef_subtitle">Ask about this recipe. Answers stay on the device.</string>
+    <string name="chef_input_hint">Ask about this recipe</string>
+    <string name="chef_send">Send</string>
+    <string name="chef_thinking">Thinking…</string>
+    <string name="chef_source_model">Local model</string>
+    <string name="chef_source_offline">Offline chef</string>
+    <string name="chef_suggest_replace">How can I replace an ingredient?</string>
+    <string name="chef_suggest_kcal">How many calories per serving?</string>
+    <string name="chef_suggest_cost">How much does it cost?</string>
+    <string name="chef_suggest_scale">Scale for 2 servings</string>
+    <string name="chef_model_title">Local AI model</string>
+    <string name="chef_model_missing">The offline chef already answers from recipe data. Download the model once for free-form answers.</string>
+    <string name="chef_model_download">Download model (%1$s)</string>
+    <string name="chef_model_downloading">Downloading %1$s of %2$s</string>
+    <string name="chef_model_ready">Model ready (%1$s)</string>
+    <string name="chef_model_loading">Loading the model…</string>
+    <string name="chef_model_failed">Model error: %1$s</string>
+    <string name="chef_model_retry">Retry download</string>
+    <string name="chef_offline_hint">Without the model, answers come from the built-in offline chef.</string>
 
     <!-- Shopping -->
     <string name="shopping_empty">Your shopping list is empty. Open a recipe and add the missing ingredients.</string>
@@ -92,6 +121,12 @@
     <string name="profile_message_unavailable">Couldn\'t detect a location. Pick your region manually.</string>
     <string name="profile_message_dismiss">Dismiss</string>
     <string name="profile_prices_note">Prices are approximate offline estimates, not shop quotes. Changing the region recalculates every dish.</string>
+    <string name="profile_ai_title">AI chef model</string>
+    <string name="profile_ai_missing">Not installed. The offline chef still answers from recipe data.</string>
+    <string name="profile_ai_download">Download model (%1$s)</string>
+    <string name="profile_ai_downloading">Downloading %1$s of %2$s</string>
+    <string name="profile_ai_ready">%1$s ready (%2$s)</string>
+    <string name="profile_ai_delete">Delete model</string>
 
     <!-- Common -->
     <string name="common_coming_soon">Coming in the next step</string>

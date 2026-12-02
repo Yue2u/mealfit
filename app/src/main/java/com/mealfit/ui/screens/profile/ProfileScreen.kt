@@ -21,6 +21,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -37,7 +38,10 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mealfit.R
+import com.mealfit.domain.ai.ModelSpec
+import com.mealfit.domain.ai.ModelStatus
 import com.mealfit.domain.location.Region
+import com.mealfit.ui.common.rememberFileSize
 
 @Composable
 fun ProfileScreen(
@@ -66,6 +70,9 @@ fun ProfileScreen(
             }
         },
         onMessageShown = viewModel::consumeMessage,
+        onDownloadModel = viewModel::downloadModel,
+        onDeleteModel = viewModel::deleteModel,
+        onRetryModel = viewModel::retryModel,
     )
 }
 
@@ -76,6 +83,9 @@ private fun ProfileContent(
     onCitySelected: (String) -> Unit,
     onDetect: () -> Unit,
     onMessageShown: () -> Unit,
+    onDownloadModel: () -> Unit,
+    onDeleteModel: () -> Unit,
+    onRetryModel: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -184,6 +194,91 @@ private fun ProfileContent(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(16.dp),
             )
+        }
+
+        ModelCard(
+            status = state.model,
+            onDownload = onDownloadModel,
+            onRetry = onRetryModel,
+            onDelete = onDeleteModel,
+        )
+    }
+}
+
+@Composable
+private fun ModelCard(
+    status: ModelStatus,
+    onDownload: () -> Unit,
+    onRetry: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.profile_ai_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            when (status) {
+                is ModelStatus.Missing -> {
+                    Text(
+                        text = stringResource(R.string.profile_ai_missing),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Button(onClick = onDownload, modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = stringResource(
+                                R.string.profile_ai_download,
+                                rememberFileSize(ModelSpec.SIZE_BYTES),
+                            ),
+                        )
+                    }
+                }
+
+                is ModelStatus.Downloading -> {
+                    LinearProgressIndicator(
+                        progress = { status.progress ?: 0f },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.profile_ai_downloading,
+                            rememberFileSize(status.downloaded),
+                            rememberFileSize(status.total),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+
+                is ModelStatus.Ready -> {
+                    Text(
+                        text = stringResource(
+                            R.string.profile_ai_ready,
+                            ModelSpec.DISPLAY_NAME,
+                            rememberFileSize(status.sizeBytes),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    OutlinedButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.profile_ai_delete))
+                    }
+                }
+
+                is ModelStatus.Failed -> {
+                    Text(
+                        text = stringResource(R.string.chef_model_failed, status.message.orEmpty()),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    Button(onClick = onRetry, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.chef_model_retry))
+                    }
+                }
+            }
         }
     }
 }

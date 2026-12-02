@@ -1,5 +1,7 @@
 package com.mealfit.domain.nutrition
 
+import com.mealfit.domain.matching.IngredientMatcher
+
 /**
  * Converts TheMealDB measure strings ("400g", "3/4 cup", "2 tbs", "1 onion",
  * "Handful", "to taste") into grams. Returns null when the measure cannot be
@@ -42,10 +44,28 @@ object MeasureParser {
             rest.startsWith("tsp") || rest.startsWith("teaspoon") -> 5.0 * density
             rest.startsWith("tbsp") || rest.startsWith("tbs") || rest.startsWith("tablespoon") -> 15.0 * density
             rest.startsWith("cup") -> 240.0 * density
-            else -> return table.pieceWeight(ingredient)?.let { quantity * it }
+            else -> return table.pieceWeight(ingredient)
+                ?.let { pieceWeight -> sanityCheck(quantity * pieceWeight, ingredient) }
         }
 
-        return quantity * gramsPerUnit
+        return sanityCheck(quantity * gramsPerUnit, ingredient)
+    }
+
+    /**
+     * TheMealDB is user-generated and occasionally has typos such as "1 1/2 L"
+     * of olive oil for a family dish. Skip implausible amounts instead of
+     * turning them into nonsense calories or prices.
+     */
+    private fun sanityCheck(grams: Double, ingredient: String): Double? = when {
+        grams <= 0.0 -> null
+        grams > MAX_INGREDIENT_GRAMS -> null
+        isFat(ingredient) && grams > MAX_FAT_GRAMS -> null
+        else -> grams
+    }
+
+    private fun isFat(ingredient: String): Boolean {
+        val tokens = IngredientMatcher.normalize(ingredient).split(' ')
+        return tokens.any { it in FAT_TOKENS }
     }
 
     private fun parseQuantity(raw: String): Double? {
@@ -83,4 +103,7 @@ object MeasureParser {
     private const val PINCH_GRAMS = 1.0
     private const val DASH_GRAMS = 0.6
     private const val JUICE_OF_CITRUS_GRAMS = 40.0
+    private const val MAX_INGREDIENT_GRAMS = 5000.0
+    private const val MAX_FAT_GRAMS = 800.0
+    private val FAT_TOKENS = setOf("oil", "butter", "ghee", "lard", "margarine", "shortening")
 }

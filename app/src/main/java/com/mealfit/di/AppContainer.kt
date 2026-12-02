@@ -2,6 +2,8 @@ package com.mealfit.di
 
 import android.content.Context
 import com.mealfit.BuildConfig
+import com.mealfit.data.ai.LocalChefEngine
+import com.mealfit.data.ai.ModelManager
 import com.mealfit.data.local.MealFitDatabase
 import com.mealfit.data.location.LocationRepository
 import com.mealfit.data.location.RegionRepository
@@ -90,5 +92,14 @@ class AppContainer(context: Context) {
     val locationRepository: LocationRepository = LocationRepository(
         context = context.applicationContext,
         regions = regionRepository,
+    )
+
+    val modelManager: ModelManager = ModelManager(
+        context = context.applicationContext,
+        client = okHttpClient,
+    )
+
+    val chefEngine: LocalChefEngine = LocalChefEngine(
+        context = context.applicationContext,
     )
 }

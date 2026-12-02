@@ -76,11 +76,5 @@ object ChefPrompt {
         append("Question: ").append(question)
     }
 
-    fun build(system: String, user: String): String = buildString {
-        append("<|im_start|>system\n").append(system).append("<|im_end|>\n")
-        append("<|im_start|>user\n").append(user).append("<|im_end|>\n")
-        append("<|im_start|>assistant\n")
-    }
-
     private const val MAX_INSTRUCTIONS = 1200
 }

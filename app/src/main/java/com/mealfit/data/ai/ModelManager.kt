@@ -32,6 +32,11 @@ class ModelManager(
     private val modelFile = File(modelDir, ModelSpec.FILE_NAME)
     private val partFile = File(modelDir, "${ModelSpec.FILE_NAME}.part")
 
+    init {
+        // Free the space used by the MediaPipe Qwen2.5 model we replaced.
+        File(modelDir, ModelSpec.LEGACY_FILE_NAME).delete()
+    }
+
     private val _status = MutableStateFlow(initialStatus())
     val status: StateFlow<ModelStatus> = _status.asStateFlow()
 

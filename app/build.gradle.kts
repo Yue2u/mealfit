@@ -96,7 +96,7 @@ dependencies {
     ksp(libs.androidx.room.compiler)
 
     implementation(libs.androidx.datastore.preferences)
-    implementation(libs.mediapipe.tasks.genai)
+    implementation(libs.litertlm.android)
 
     implementation(libs.retrofit)
     implementation(libs.retrofit.kotlinx.serialization)

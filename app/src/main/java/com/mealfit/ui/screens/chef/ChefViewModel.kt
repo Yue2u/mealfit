@@ -199,16 +199,15 @@ class ChefViewModel(
                     source = ChefSource.Model,
                 )
                 try {
-                    val prompt = ChefPrompt.build(
-                        system = ChefPrompt.system(language),
-                        user = ChefPrompt.user(
+                    chefEngine.generate(
+                        systemPrompt = ChefPrompt.system(language),
+                        userPrompt = ChefPrompt.user(
                             recipe = snapshot.recipe,
                             nutrition = snapshot.nutrition,
                             cost = snapshot.cost,
                             question = text,
                         ),
-                    )
-                    chefEngine.generate(prompt) { partial ->
+                    ) { partial ->
                         updateMessage(messageId, partial, ChefSource.Model)
                     }
                 } catch (error: Throwable) {
@@ -240,6 +239,11 @@ class ChefViewModel(
     }
 
     fun refreshModel() = modelManager.refresh()
+
+    override fun onCleared() {
+        chefEngine.unload()
+        super.onCleared()
+    }
 
     private fun addMessage(
         fromUser: Boolean,

@@ -15,6 +15,7 @@ data class Region(
     val defaultCity: String,
     val cities: List<String>,
     val countries: Set<String>,
+    val defaultWeeklyBudget: Double = 70.0,
 )
 
 class RegionCatalog(val regions: List<Region>) {
@@ -43,4 +44,5 @@ class RegionCatalog(val regions: List<Region>) {
 data class UserSettings(
     val region: Region,
     val city: String,
+    val weeklyBudget: Double,
 )

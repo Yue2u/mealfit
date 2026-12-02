@@ -29,7 +29,11 @@ fun MealFitNavHost(
                 onRecipeClick = { id -> navController.navigate(RecipeRoute(id)) },
             )
         }
-        composable<PlanRoute> { PlanScreen() }
+        composable<PlanRoute> {
+            PlanScreen(
+                onRecipeClick = { id -> navController.navigate(RecipeRoute(id)) },
+            )
+        }
         composable<ShoppingRoute> { ShoppingScreen() }
         composable<ProfileRoute> { ProfileScreen() }
         composable<RecipeRoute> { entry ->

@@ -9,8 +9,15 @@
       "currencyRate": 1.0,
       "priceFactor": 1.0,
       "defaultCity": "New York",
-      "cities": ["New York", "Los Angeles", "Chicago"],
-      "countries": ["US"]
+      "cities": [
+        "New York",
+        "Los Angeles",
+        "Chicago"
+      ],
+      "countries": [
+        "US"
+      ],
+      "defaultWeeklyBudget": 70.0
     },
     {
       "code": "EU",
@@ -18,11 +25,35 @@
       "currencyRate": 0.92,
       "priceFactor": 1.05,
       "defaultCity": "Berlin",
-      "cities": ["Berlin", "Paris", "Madrid", "Rome", "Amsterdam"],
+      "cities": [
+        "Berlin",
+        "Paris",
+        "Madrid",
+        "Rome",
+        "Amsterdam"
+      ],
       "countries": [
-        "DE", "FR", "ES", "IT", "NL", "BE", "AT", "PT", "IE", "FI",
-        "GR", "SK", "SI", "LT", "LV", "EE", "LU", "CY", "MT"
-      ]
+        "DE",
+        "FR",
+        "ES",
+        "IT",
+        "NL",
+        "BE",
+        "AT",
+        "PT",
+        "IE",
+        "FI",
+        "GR",
+        "SK",
+        "SI",
+        "LT",
+        "LV",
+        "EE",
+        "LU",
+        "CY",
+        "MT"
+      ],
+      "defaultWeeklyBudget": 70.0
     },
     {
       "code": "GB",
@@ -30,8 +61,15 @@
       "currencyRate": 0.79,
       "priceFactor": 1.15,
       "defaultCity": "London",
-      "cities": ["London", "Manchester", "Edinburgh"],
-      "countries": ["GB"]
+      "cities": [
+        "London",
+        "Manchester",
+        "Edinburgh"
+      ],
+      "countries": [
+        "GB"
+      ],
+      "defaultWeeklyBudget": 60.0
     },
     {
       "code": "RU",
@@ -39,8 +77,15 @@
       "currencyRate": 90.0,
       "priceFactor": 0.75,
       "defaultCity": "Moscow",
-      "cities": ["Moscow", "Saint Petersburg", "Kazan"],
-      "countries": ["RU"]
+      "cities": [
+        "Moscow",
+        "Saint Petersburg",
+        "Kazan"
+      ],
+      "countries": [
+        "RU"
+      ],
+      "defaultWeeklyBudget": 4000.0
     }
   ]
 }

@@ -62,6 +62,18 @@
     <!-- Plan -->
     <string name="plan_title">План на неделю</string>
     <string name="plan_subtitle">Неделя блюд в рамках бюджета, собранная из вашей кладовой.</string>
+    <string name="plan_budget_label">Бюджет на неделю (%1$s)</string>
+    <string name="plan_regenerate">Пересобрать план</string>
+    <string name="plan_summary_title">На эту неделю</string>
+    <string name="plan_budget_summary">Итого %1$s из %2$s</string>
+    <string name="plan_over_budget">Итого %1$s — больше бюджета %2$s</string>
+    <string name="plan_kcal_per_day">Примерно %1$d ккал в день</string>
+    <string name="plan_kcal_unknown">Ккал известны не для всех блюд</string>
+    <string name="plan_kcal_meal">%1$d ккал</string>
+    <string name="plan_empty">Пока нет блюд с известными ценами. Подключитесь один раз, чтобы загрузить каталог.</string>
+    <string name="plan_breakfast">Завтрак</string>
+    <string name="plan_lunch">Обед</string>
+    <string name="plan_dinner">Ужин</string>
 
     <!-- Shopping -->
     <string name="shopping_title">Список покупок</string>
@@ -117,5 +129,12 @@
         <item quantity="few">Около %1$s на %2$d порции</item>
         <item quantity="many">Около %1$s на %2$d порций</item>
         <item quantity="other">Около %1$s на %2$d порции</item>
+    </plurals>
+
+    <plurals name="plan_meal_count">
+        <item quantity="one">%d приём пищи</item>
+        <item quantity="few">%d приёма пищи</item>
+        <item quantity="many">%d приёмов пищи</item>
+        <item quantity="other">%d приёма пищи</item>
     </plurals>
 </resources>

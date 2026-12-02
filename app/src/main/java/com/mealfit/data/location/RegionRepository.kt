@@ -54,6 +54,7 @@ class RegionRepository(
         defaultCity = defaultCity,
         cities = cities,
         countries = countries.map { it.uppercase() }.toSet(),
+        defaultWeeklyBudget = defaultWeeklyBudget,
     )
 
     private fun fallback(): RegionCatalog = RegionCatalog(
@@ -66,6 +67,7 @@ class RegionRepository(
                 defaultCity = "New York",
                 cities = listOf("New York"),
                 countries = setOf("US"),
+                defaultWeeklyBudget = 70.0,
             ),
         ),
     )
@@ -89,4 +91,5 @@ private data class RegionJson(
     @SerialName("defaultCity") val defaultCity: String,
     @SerialName("cities") val cities: List<String> = emptyList(),
     @SerialName("countries") val countries: List<String> = emptyList(),
+    @SerialName("defaultWeeklyBudget") val defaultWeeklyBudget: Double = 70.0,
 )

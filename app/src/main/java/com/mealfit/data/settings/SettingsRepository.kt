@@ -3,6 +3,7 @@ package com.mealfit.data.settings
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -41,7 +42,13 @@ class SettingsRepository(
             val city = savedCity
                 ?.takeIf { savedRegion?.code == region.code }
                 ?: region.defaultCity
-            UserSettings(region = region, city = city)
+            val savedBudget = preferences[WEEKLY_BUDGET]
+                ?.takeIf { preferences[BUDGET_CURRENCY] == region.currency }
+            UserSettings(
+                region = region,
+                city = city,
+                weeklyBudget = savedBudget ?: region.defaultWeeklyBudget,
+            )
         }
 
     suspend fun setRegion(code: String, city: String? = null) {
@@ -59,8 +66,17 @@ class SettingsRepository(
         dataStore.edit { preferences -> preferences[CITY] = city }
     }
 
+    suspend fun setBudget(amount: Double, currency: String) {
+        dataStore.edit { preferences ->
+            preferences[WEEKLY_BUDGET] = amount
+            preferences[BUDGET_CURRENCY] = currency
+        }
+    }
+
     private companion object {
         val REGION_CODE = stringPreferencesKey("region_code")
         val CITY = stringPreferencesKey("city")
+        val WEEKLY_BUDGET = doublePreferencesKey("weekly_budget")
+        val BUDGET_CURRENCY = stringPreferencesKey("budget_currency")
     }
 }

@@ -62,6 +62,18 @@
     <!-- Plan -->
     <string name="plan_title">Weekly plan</string>
     <string name="plan_subtitle">A week of meals that fits your budget, generated from your pantry.</string>
+    <string name="plan_budget_label">Weekly budget (%1$s)</string>
+    <string name="plan_regenerate">Regenerate plan</string>
+    <string name="plan_summary_title">This week</string>
+    <string name="plan_budget_summary">Total %1$s of %2$s</string>
+    <string name="plan_over_budget">Total %1$s — over the %2$s budget</string>
+    <string name="plan_kcal_per_day">About %1$d kcal per day</string>
+    <string name="plan_kcal_unknown">Calories are not available for every meal</string>
+    <string name="plan_kcal_meal">%1$d kcal</string>
+    <string name="plan_empty">No dishes with known prices yet. Connect once to load the catalogue.</string>
+    <string name="plan_breakfast">Breakfast</string>
+    <string name="plan_lunch">Lunch</string>
+    <string name="plan_dinner">Dinner</string>
 
     <!-- Shopping -->
     <string name="shopping_title">Shopping list</string>
@@ -107,5 +119,10 @@
     <plurals name="recipe_cost_total">
         <item quantity="one">About %1$s for %2$d serving</item>
         <item quantity="other">About %1$s for %2$d servings</item>
+    </plurals>
+
+    <plurals name="plan_meal_count">
+        <item quantity="one">%d meal</item>
+        <item quantity="other">%d meals</item>
     </plurals>
 </resources>

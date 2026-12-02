@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UI polish strings. Kept in a separate file so the reworked screens do not
+     conflict with ongoing work on other features. -->
+<resources>
+    <!-- Pantry -->
+    <string name="pantry_hero_kicker">Your kitchen</string>
+    <string name="pantry_items_title">In your pantry</string>
+    <string name="pantry_add_title">Add a product</string>
+    <string name="pantry_empty_title">Your pantry is empty</string>
+    <string name="pantry_empty_hint">Add the first product above and we\'ll match dishes right away.</string>
+
+    <!-- Discover -->
+    <string name="discover_hero_title">What\'s cooking?</string>
+    <string name="discover_hero_subtitle">Dishes matched to your pantry, budget and taste.</string>
+    <string name="discover_empty_title">No dishes to show</string>
+    <string name="discover_budget_empty_title">Nothing fits this budget</string>
+    <string name="discover_search_clear">Clear search</string>
+    <string name="discover_filters_title">Smart filters</string>
+    <string name="discover_no_filter_match_title">No dishes match these filters</string>
+    <string name="discover_no_filter_match_message">Try another cuisine or diet, raise the budget, or clear the filters.</string>
+    <string name="discover_clear_filters">Clear filters</string>
+    <string name="discover_results_title">Recipes</string>
+    <string name="discover_loading">Finding dishes for you…</string>
+    <string name="discover_photo_cd">Photo of %1$s</string>
+
+    <!-- Recipe -->
+    <string name="recipe_macro_protein">Protein</string>
+    <string name="recipe_macro_fat">Fat</string>
+    <string name="recipe_macro_carbs">Carbs</string>
+    <string name="recipe_grams">%1$s g</string>
+    <string name="recipe_have_summary">%1$d of %2$d already in your pantry</string>
+    <string name="recipe_photo_cd">Photo of %1$s</string>
+    <string name="recipe_chef_cta_subtitle">Get swaps, portions and tips from the offline chef.</string>
+
+    <!-- Plan -->
+    <string name="plan_empty_title">No plan yet</string>
+    <string name="plan_budget_used">Budget used</string>
+    <string name="plan_over_budget_short">Over budget</string>
+    <string name="plan_under_budget_short">Within budget</string>
+
+    <!-- Shopping -->
+    <string name="shopping_progress_title">Shopping progress</string>
+    <string name="shopping_all_done">All done. Enjoy your cooking!</string>
+    <string name="shopping_group_todo">Still to buy</string>
+    <string name="shopping_group_done">In cart</string>
+    <string name="shopping_empty_title">Nothing to buy yet</string>
+
+    <plurals name="discover_results_count">
+        <item quantity="one">%d dish</item>
+        <item quantity="other">%d dishes</item>
+    </plurals>
+
+    <plurals name="shopping_progress_count">
+        <item quantity="one">%1$d of %2$d item done</item>
+        <item quantity="other">%1$d of %2$d items done</item>
+    </plurals>
+</resources>

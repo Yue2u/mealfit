@@ -11,6 +11,7 @@ import com.mealfit.data.repository.RecipeRepository
 import com.mealfit.data.settings.SettingsRepository
 import com.mealfit.domain.matching.MealEngine
 import com.mealfit.domain.matching.RankedRecipe
+import com.mealfit.domain.nutrition.NutritionCalculator
 import com.mealfit.domain.nutrition.NutritionTable
 import com.mealfit.domain.pricing.PriceCalculator
 import com.mealfit.domain.pricing.PriceTable
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 data class DiscoverUiState(
     val query: String = "",
@@ -43,6 +45,7 @@ data class DiscoverUiState(
     val currency: String = "USD",
     val isRefreshing: Boolean = false,
     val error: DataError? = null,
+    val kcalByRecipe: Map<String, Int> = emptyMap(),
 )
 
 private data class RankedData(
@@ -52,6 +55,7 @@ private data class RankedData(
     val budgetText: String,
     val budgetPerServing: Double?,
     val filters: MealFilters,
+    val kcalByRecipe: Map<String, Int>,
 )
 
 private data class Constraints(
@@ -75,6 +79,7 @@ class DiscoverViewModel(
 
     private val engine = MealEngine()
     private val calculator = PriceCalculator()
+    private val nutritionCalculator = NutritionCalculator()
     private val router = IntentRouter()
 
     private val query = MutableStateFlow("")
@@ -142,6 +147,18 @@ class DiscoverViewModel(
             budgetText = budget,
             budgetPerServing = budgetPerServing,
             filters = filters,
+            kcalByRecipe = if (context == null) {
+                emptyMap()
+            } else {
+                visible.mapNotNull { recipe ->
+                    nutritionCalculator
+                        .perServing(recipe, context.nutrition)
+                        ?.perServing
+                        ?.kcal
+                        ?.roundToInt()
+                        ?.let { recipe.id to it }
+                }.toMap()
+            },
         )
     }
 
@@ -163,6 +180,7 @@ class DiscoverViewModel(
             currency = settings.region.currency,
             isRefreshing = refreshing,
             error = error,
+            kcalByRecipe = data.kcalByRecipe,
         )
     }.stateIn(
         scope = viewModelScope,

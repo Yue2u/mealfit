@@ -26,6 +26,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -110,6 +111,10 @@ fun ProfileScreen(
         onWifiOnlyChange = viewModel::setWifiOnly,
         onDeleteModel = viewModel::deleteModel,
         onRetryModel = viewModel::retryModel,
+        onDownloadRouter = viewModel::downloadRouterModel,
+        onDeleteRouter = viewModel::deleteRouterModel,
+        onDownloadEmbedder = viewModel::downloadEmbedderModel,
+        onDeleteEmbedder = viewModel::deleteEmbedderModel,
         onRefreshRates = viewModel::refreshRates,
         onEatersChange = viewModel::setEaters,
         onDietChange = viewModel::setDiet,
@@ -132,6 +137,10 @@ private fun ProfileContent(
     onWifiOnlyChange: (Boolean) -> Unit,
     onDeleteModel: () -> Unit,
     onRetryModel: () -> Unit,
+    onDownloadRouter: () -> Unit,
+    onDeleteRouter: () -> Unit,
+    onDownloadEmbedder: () -> Unit,
+    onDeleteEmbedder: () -> Unit,
     onRefreshRates: () -> Unit,
     onEatersChange: (Int) -> Unit,
     onDietChange: (Diet) -> Unit,
@@ -262,6 +271,10 @@ private fun ProfileContent(
             onWifiOnlyChange = onWifiOnlyChange,
             onDeleteModel = onDeleteModel,
             onRetryModel = onRetryModel,
+            onDownloadRouter = onDownloadRouter,
+            onDeleteRouter = onDeleteRouter,
+            onDownloadEmbedder = onDownloadEmbedder,
+            onDeleteEmbedder = onDeleteEmbedder,
         )
     }
 }
@@ -633,6 +646,10 @@ private fun ModelPickerCard(
     onWifiOnlyChange: (Boolean) -> Unit,
     onDeleteModel: () -> Unit,
     onRetryModel: () -> Unit,
+    onDownloadRouter: () -> Unit,
+    onDeleteRouter: () -> Unit,
+    onDownloadEmbedder: () -> Unit,
+    onDeleteEmbedder: () -> Unit,
 ) {
     val device = state.device
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -774,6 +791,156 @@ private fun ModelPickerCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+
+            HorizontalDivider()
+
+            Text(
+                text = stringResource(R.string.router_title),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Text(
+                text = stringResource(R.string.router_description),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            when (val router = state.routerModel) {
+                is ModelStatus.Missing -> Button(
+                    onClick = onDownloadRouter,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        stringResource(
+                            R.string.router_download,
+                            rememberFileSize(state.routerSizeBytes),
+                        ),
+                    )
+                }
+
+                is ModelStatus.Waiting -> Text(
+                    text = stringResource(
+                        if (router.needsWifi) R.string.model_waiting_wifi
+                        else R.string.model_waiting_network,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                is ModelStatus.Downloading -> {
+                    LinearProgressIndicator(
+                        progress = { router.progress ?: 0f },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.profile_ai_downloading,
+                            rememberFileSize(router.downloaded),
+                            rememberFileSize(router.total),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+
+                is ModelStatus.Ready -> {
+                    Text(
+                        text = stringResource(
+                            R.string.router_ready,
+                            state.routerName,
+                            rememberFileSize(router.sizeBytes),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    OutlinedButton(onClick = onDeleteRouter, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.router_delete))
+                    }
+                }
+
+                is ModelStatus.Failed -> {
+                    Text(
+                        text = stringResource(R.string.chef_model_failed, router.message.orEmpty()),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    Button(onClick = onDownloadRouter, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.chef_model_retry))
+                    }
+                }
+            }
+
+            HorizontalDivider()
+
+            Text(
+                text = stringResource(R.string.embedder_title),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Text(
+                text = stringResource(R.string.embedder_description),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            when (val embedder = state.embedderModel) {
+                is ModelStatus.Missing -> Button(
+                    onClick = onDownloadEmbedder,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        stringResource(
+                            R.string.embedder_download,
+                            rememberFileSize(state.embedderSizeBytes),
+                        ),
+                    )
+                }
+
+                is ModelStatus.Waiting -> Text(
+                    text = stringResource(
+                        if (embedder.needsWifi) R.string.model_waiting_wifi
+                        else R.string.model_waiting_network,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                is ModelStatus.Downloading -> {
+                    LinearProgressIndicator(
+                        progress = { embedder.progress ?: 0f },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.profile_ai_downloading,
+                            rememberFileSize(embedder.downloaded),
+                            rememberFileSize(embedder.total),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+
+                is ModelStatus.Ready -> {
+                    Text(
+                        text = stringResource(
+                            R.string.embedder_ready,
+                            state.embedderName,
+                            rememberFileSize(embedder.sizeBytes),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    OutlinedButton(onClick = onDeleteEmbedder, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.embedder_delete))
+                    }
+                }
+
+                is ModelStatus.Failed -> {
+                    Text(
+                        text = stringResource(R.string.chef_model_failed, embedder.message.orEmpty()),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    Button(onClick = onDownloadEmbedder, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.chef_model_retry))
+                    }
+                }
+            }
         }
     }
 }

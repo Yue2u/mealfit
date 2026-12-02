@@ -1,6 +1,7 @@
 package com.mealfit.data.ai
 
 import android.content.Context
+import com.mealfit.domain.ai.AuxModelCatalog
 import com.mealfit.domain.ai.ChefModel
 import com.mealfit.domain.ai.ModelCatalog
 import java.io.File
@@ -48,6 +49,10 @@ internal object ModelStorage {
     fun deleteUnknown(context: Context) {
         val known = ModelCatalog.all.flatMapTo(mutableSetOf()) {
             listOf(it.fileName, "${it.fileName}.part")
+        }
+        AuxModelCatalog.all.forEach { model ->
+            known += model.fileName
+            known += "${model.fileName}.part"
         }
         dir(context).listFiles()?.forEach { file ->
             if (file.isFile && file.name !in known) file.delete()

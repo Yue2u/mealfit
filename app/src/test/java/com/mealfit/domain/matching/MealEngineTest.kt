@@ -30,6 +30,19 @@ class MealEngineTest {
     }
 
     @Test
+    fun `semantic aliases count as pantry matches`() {
+        val recipe = recipe("1", "Peppers", "bell pepper", "rice")
+
+        val ranked = engine.rank(
+            recipes = listOf(recipe),
+            pantry = listOf(pantry("capsicum")),
+            extraNames = setOf("bell pepper"),
+        )
+
+        assertEquals(listOf("bell pepper"), ranked.first().have.map { it.name })
+    }
+
+    @Test
     fun `ranks higher coverage first`() {
         val full = recipe("1", "Full", "eggs", "milk")
         val partial = recipe("2", "Partial", "eggs", "flour", "sugar")

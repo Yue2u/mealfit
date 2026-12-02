@@ -28,10 +28,9 @@ import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
 /**
- * Downloads one model in the background. WorkManager keeps it alive when the
- * app is off screen, applies the Wi-Fi-only constraint and shows a foreground
- * notification. The file is pinned to a Hugging Face revision and checked
- * against its SHA-256 before it is moved into place.
+ * Downloads one model in the background. Works for chef tiers and for auxiliary
+ * models (router, embeddings), which pass their artifact details in input data
+ * instead of living in [ModelCatalog].
  */
 class ModelDownloadWorker(
     appContext: Context,
@@ -39,26 +38,18 @@ class ModelDownloadWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        val modelId = inputData.getString(KEY_MODEL_ID)
-            ?: return@withContext failure(applicationContext.getString(R.string.model_error_unknown))
-        val model = ModelCatalog.byId(modelId)
+        val artifact = readArtifact()
             ?: return@withContext failure(applicationContext.getString(R.string.model_error_unknown))
 
         val context = applicationContext
-        ModelStorage.deleteUnknown(context)
-        val target = ModelStorage.file(context, model)
-        val part = ModelStorage.part(context, model)
-        val reclaimable = ModelStorage.reclaimableBytes(context, model)
+        if (artifact.isChef) ModelStorage.deleteUnknown(context)
+        val target = File(ModelStorage.dir(context), artifact.fileName)
+        val part = File(ModelStorage.dir(context), "${artifact.fileName}.part")
         val available = ModelStorage.freeBytes(context)
-        val required = model.sizeBytes + ChefModel.STORAGE_HEADROOM_BYTES
+        val required = artifact.sizeBytes + ChefModel.STORAGE_HEADROOM_BYTES
 
-        if (available + reclaimable < required) {
-            return@withContext failure(context.getString(R.string.profile_ai_no_space))
-        }
-        // Keep the working model when both fit, so a failed download does not
-        // leave the user without a chef.
         if (available < required) {
-            ModelStorage.deleteOthers(context, model)
+            return@withContext failure(context.getString(R.string.profile_ai_no_space))
         }
 
         ModelStorage.dir(context).mkdirs()
@@ -70,12 +61,12 @@ class ModelDownloadWorker(
             .build()
 
         try {
-            showProgress(model, 0, model.sizeBytes)
-            val request = Request.Builder().url(model.url).build()
+            showProgress(artifact.displayName, 0, artifact.sizeBytes)
+            val request = Request.Builder().url(artifact.url).build()
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
                 val body = response.body ?: throw IOException("Empty response")
-                val total = body.contentLength().takeIf { it > 0 } ?: model.sizeBytes
+                val total = body.contentLength().takeIf { it > 0 } ?: artifact.sizeBytes
                 val digest = MessageDigest.getInstance("SHA-256")
                 var downloaded = 0L
                 var lastNotified = 0L
@@ -89,9 +80,6 @@ class ModelDownloadWorker(
                             output.write(buffer, 0, read)
                             digest.update(buffer, 0, read)
                             downloaded += read
-                            // WorkManager persists each progress update; keep
-                            // it coarse so a 3.7 GB file is not tens of
-                            // thousands of database writes.
                             if (downloaded - lastProgress >= PROGRESS_EVERY_BYTES) {
                                 lastProgress = downloaded
                                 setProgress(
@@ -103,18 +91,18 @@ class ModelDownloadWorker(
                             }
                             if (downloaded - lastNotified >= NOTIFY_EVERY_BYTES) {
                                 lastNotified = downloaded
-                                showProgress(model, downloaded, total)
+                                showProgress(artifact.displayName, downloaded, total)
                             }
                         }
                     }
                 }
                 if (!isActive) return@withContext Result.failure()
 
-                if (part.length() != model.sizeBytes) {
-                    throw IOException("Downloaded ${part.length()} of ${model.sizeBytes} bytes")
+                if (part.length() != artifact.sizeBytes) {
+                    throw IOException("Downloaded ${part.length()} of ${artifact.sizeBytes} bytes")
                 }
                 val actual = digest.digest().toHex()
-                if (!actual.equals(model.sha256, ignoreCase = true)) {
+                if (!actual.equals(artifact.sha256, ignoreCase = true)) {
                     part.delete()
                     return@withContext failure(context.getString(R.string.model_error_checksum))
                 }
@@ -126,12 +114,17 @@ class ModelDownloadWorker(
             if (!part.renameTo(target)) {
                 throw IOException("Cannot move the model into place")
             }
-            ModelStorage.deleteOthers(context, model)
-            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .edit()
-                .putString(KEY_SELECTED, model.id)
-                .apply()
-            Result.success(workDataOf(KEY_MODEL_ID to model.id))
+            if (artifact.isChef) {
+                val model = artifact.modelId?.let(ModelCatalog::byId)
+                if (model != null) {
+                    ModelStorage.deleteOthers(context, model)
+                    context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                        .edit()
+                        .putString(KEY_SELECTED, model.id)
+                        .apply()
+                }
+            }
+            Result.success(workDataOf(KEY_MODEL_ID to artifact.modelId))
         } catch (cancelled: CancellationException) {
             part.delete()
             throw cancelled
@@ -148,16 +141,45 @@ class ModelDownloadWorker(
         }
     }
 
-    override suspend fun getForegroundInfo(): ForegroundInfo {
-        val model = inputData.getString(KEY_MODEL_ID)?.let(ModelCatalog::byId)
-        val title = model?.displayName ?: applicationContext.getString(R.string.model_notification_channel)
-        return foregroundInfo(title, 0, model?.sizeBytes ?: 0L)
+    private fun readArtifact(): Artifact? {
+        val modelId = inputData.getString(KEY_MODEL_ID)
+        val chef = modelId?.let(ModelCatalog::byId)
+        if (chef != null) {
+            return Artifact(
+                modelId = chef.id,
+                displayName = chef.displayName,
+                fileName = chef.fileName,
+                url = chef.url,
+                sizeBytes = chef.sizeBytes,
+                sha256 = chef.sha256,
+                isChef = true,
+            )
+        }
+        val fileName = inputData.getString(KEY_FILE_NAME) ?: return null
+        val url = inputData.getString(KEY_URL) ?: return null
+        val sha = inputData.getString(KEY_SHA256) ?: return null
+        val size = inputData.getLong(KEY_SIZE, 0L)
+        if (size <= 0) return null
+        return Artifact(
+            modelId = modelId,
+            displayName = inputData.getString(KEY_DISPLAY_NAME) ?: fileName,
+            fileName = fileName,
+            url = url,
+            sizeBytes = size,
+            sha256 = sha,
+            isChef = inputData.getBoolean(KEY_IS_CHEF, false),
+        )
     }
 
-    private suspend fun showProgress(model: ChefModel, downloaded: Long, total: Long) {
-        // A foreground service can be refused by the OS; the download itself
-        // still works, so never fail the job because of the notification.
-        runCatching { setForeground(foregroundInfo(model.displayName, downloaded, total)) }
+    override suspend fun getForegroundInfo(): ForegroundInfo {
+        val title = inputData.getString(KEY_DISPLAY_NAME)
+            ?: inputData.getString(KEY_MODEL_ID)?.let(ModelCatalog::byId)?.displayName
+            ?: applicationContext.getString(R.string.model_notification_channel)
+        return foregroundInfo(title, 0, inputData.getLong(KEY_SIZE, 0L))
+    }
+
+    private suspend fun showProgress(title: String, downloaded: Long, total: Long) {
+        runCatching { setForeground(foregroundInfo(title, downloaded, total)) }
     }
 
     private fun foregroundInfo(title: String, downloaded: Long, total: Long): ForegroundInfo {
@@ -219,11 +241,27 @@ class ModelDownloadWorker(
 
     private fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it.toInt() and 0xFF) }
 
+    private data class Artifact(
+        val modelId: String?,
+        val displayName: String,
+        val fileName: String,
+        val url: String,
+        val sizeBytes: Long,
+        val sha256: String,
+        val isChef: Boolean,
+    )
+
     companion object {
         const val KEY_MODEL_ID = "model_id"
         const val KEY_ERROR = "error"
         const val KEY_DOWNLOADED = "downloaded"
         const val KEY_TOTAL = "total"
+        const val KEY_FILE_NAME = "file_name"
+        const val KEY_URL = "url"
+        const val KEY_SHA256 = "sha256"
+        const val KEY_SIZE = "size"
+        const val KEY_DISPLAY_NAME = "display_name"
+        const val KEY_IS_CHEF = "is_chef"
 
         const val PREFS_NAME = "mealfit_models"
         const val KEY_SELECTED = "selected_model"

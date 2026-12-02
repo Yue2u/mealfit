@@ -2,11 +2,13 @@ package com.mealfit.ui.screens.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mealfit.data.ai.AuxModelManager
 import com.mealfit.data.ai.ModelManager
 import com.mealfit.data.location.LocationRepository
 import com.mealfit.data.location.RegionRepository
 import com.mealfit.data.pricing.PriceRepository
 import com.mealfit.data.settings.SettingsRepository
+import com.mealfit.domain.ai.AuxModelCatalog
 import com.mealfit.domain.ai.ChefModel
 import com.mealfit.domain.ai.DeviceSpecs
 import com.mealfit.domain.ai.ModelCatalog
@@ -43,6 +45,12 @@ data class ProfileUiState(
     val recommendedModelId: String? = null,
     val canDownloadSelected: Boolean = true,
     val wifiOnly: Boolean = true,
+    val routerModel: ModelStatus = ModelStatus.Missing,
+    val routerName: String = AuxModelCatalog.router.displayName,
+    val routerSizeBytes: Long = AuxModelCatalog.router.sizeBytes,
+    val embedderModel: ModelStatus = ModelStatus.Missing,
+    val embedderName: String = AuxModelCatalog.embedder.displayName,
+    val embedderSizeBytes: Long = AuxModelCatalog.embedder.sizeBytes,
     val weeklyBudget: Double = 0.0,
     val eaters: Int = 1,
     val diet: Diet = Diet.Any,
@@ -78,6 +86,8 @@ private data class ModelUi(
     val status: ModelStatus,
     val selected: ChefModel,
     val wifiOnly: Boolean,
+    val router: ModelStatus,
+    val embedder: ModelStatus,
 )
 
 private data class RatesUi(
@@ -91,6 +101,8 @@ class ProfileViewModel(
     private val locationRepository: LocationRepository,
     regionRepository: RegionRepository,
     private val modelManager: ModelManager,
+    private val routerModelManager: AuxModelManager,
+    private val embedderModelManager: AuxModelManager,
     private val priceRepository: PriceRepository,
 ) : ViewModel() {
 
@@ -128,8 +140,10 @@ class ProfileViewModel(
         modelManager.status,
         modelManager.selected,
         modelManager.wifiOnly,
-    ) { status, selected, wifiOnly ->
-        ModelUi(status, selected, wifiOnly)
+        routerModelManager.status,
+        embedderModelManager.status,
+    ) { status, selected, wifiOnly, router, embedder ->
+        ModelUi(status, selected, wifiOnly, router, embedder)
     }
 
     private val ratesUi = combine(
@@ -167,6 +181,8 @@ class ProfileViewModel(
             recommendedModelId = modelManager.recommended.id,
             canDownloadSelected = modelManager.fitsStorage(model.selected),
             wifiOnly = model.wifiOnly,
+            routerModel = model.router,
+            embedderModel = model.embedder,
             rates = rates.rates,
             ratesRefreshing = rates.refreshing,
             ratesError = rates.error,
@@ -252,6 +268,14 @@ class ProfileViewModel(
 
     fun deleteModel() = modelManager.delete()
 
+    fun downloadRouterModel() = routerModelManager.download()
+
+    fun deleteRouterModel() = routerModelManager.delete()
+
+    fun downloadEmbedderModel() = embedderModelManager.download()
+
+    fun deleteEmbedderModel() = embedderModelManager.delete()
+
     fun retryModel() = modelManager.download()
 
     fun refreshRates() {
@@ -273,6 +297,8 @@ class ProfileViewModel(
                 locationRepository = container.locationRepository,
                 regionRepository = container.regionRepository,
                 modelManager = container.modelManager,
+                routerModelManager = container.routerModelManager,
+                embedderModelManager = container.embedderModelManager,
                 priceRepository = container.priceRepository,
             )
         }

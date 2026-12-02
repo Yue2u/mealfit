@@ -2,6 +2,9 @@ package com.mealfit.di
 
 import android.content.Context
 import com.mealfit.BuildConfig
+import com.mealfit.data.ai.AuxModelManager
+import com.mealfit.data.ai.EmbeddingMatcher
+import com.mealfit.data.ai.AiIntentParser
 import com.mealfit.data.ai.LocalChefEngine
 import com.mealfit.data.ai.ModelManager
 import com.mealfit.data.local.MealFitDatabase
@@ -13,6 +16,7 @@ import com.mealfit.data.repository.PantryRepository
 import com.mealfit.data.repository.RecipeRepository
 import com.mealfit.data.repository.ShoppingRepository
 import com.mealfit.data.settings.SettingsRepository
+import com.mealfit.domain.ai.AuxModelCatalog
 import com.mealfit.data.network.TheMealDbApi
 import androidx.work.WorkManager
 import kotlinx.serialization.json.Json
@@ -96,9 +100,37 @@ class AppContainer(context: Context) {
         regions = regionRepository,
     )
 
+    private val workManager: WorkManager = WorkManager.getInstance(context.applicationContext)
+
     val modelManager: ModelManager = ModelManager(
         context = context.applicationContext,
-        workManager = WorkManager.getInstance(context.applicationContext),
+        workManager = workManager,
+    )
+
+    val routerModelManager: AuxModelManager = AuxModelManager(
+        context = context.applicationContext,
+        workManager = workManager,
+        spec = AuxModelCatalog.router,
+    )
+
+    val embedderModelManager: AuxModelManager = AuxModelManager(
+        context = context.applicationContext,
+        workManager = workManager,
+        spec = AuxModelCatalog.embedder,
+    )
+
+    val routerEngine: LocalChefEngine = LocalChefEngine(
+        context = context.applicationContext,
+    )
+
+    val aiIntentParser: AiIntentParser = AiIntentParser(
+        engine = routerEngine,
+        modelManager = routerModelManager,
+    )
+
+    val embeddingMatcher: EmbeddingMatcher = EmbeddingMatcher(
+        context = context.applicationContext,
+        modelManager = embedderModelManager,
     )
 
     val chefEngine: LocalChefEngine = LocalChefEngine(

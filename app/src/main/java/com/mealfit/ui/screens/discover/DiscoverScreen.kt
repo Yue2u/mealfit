@@ -85,8 +85,10 @@ fun DiscoverScreen(
     viewModel: DiscoverViewModel = viewModel(factory = DiscoverViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val aiState by viewModel.aiState.collectAsStateWithLifecycle()
     DiscoverContent(
         state = state,
+        aiState = aiState,
         onQueryChange = viewModel::onQueryChange,
         onBudgetChange = viewModel::onBudgetChange,
         onClearBudget = viewModel::clearBudget,
@@ -95,6 +97,7 @@ fun DiscoverScreen(
         onMinProteinChange = viewModel::onMinProteinChange,
         onTogglePantry = viewModel::togglePantryOnly,
         onClearFilters = viewModel::clearFilters,
+        onAiParse = viewModel::runAiParse,
         onRetry = viewModel::retry,
         onRecipeClick = onRecipeClick,
     )
@@ -104,6 +107,7 @@ fun DiscoverScreen(
 @Composable
 private fun DiscoverContent(
     state: DiscoverUiState,
+    aiState: AiParseUiState,
     onQueryChange: (String) -> Unit,
     onBudgetChange: (String) -> Unit,
     onClearBudget: () -> Unit,
@@ -112,6 +116,7 @@ private fun DiscoverContent(
     onMinProteinChange: (String) -> Unit,
     onTogglePantry: () -> Unit,
     onClearFilters: () -> Unit,
+    onAiParse: () -> Unit,
     onRetry: () -> Unit,
     onRecipeClick: (String) -> Unit,
 ) {
@@ -134,11 +139,13 @@ private fun DiscoverContent(
             )
         }
 
-        if (state.pantrySize > 0 || state.filters.hasFilters) {
+        if (state.pantrySize > 0 || state.filters.hasFilters || aiState.ready) {
             item(key = "chips") {
                 FilterChipsRow(
                     state = state,
+                    aiState = aiState,
                     onTogglePantry = onTogglePantry,
+                    onAiParse = onAiParse,
                     onClearFilters = onClearFilters,
                 )
             }
@@ -269,7 +276,9 @@ private fun DiscoverContent(
                 state.minProteinText.isNotEmpty()
             item(key = "empty") {
                 when {
-                    state.filters.hasFilters || hasManualFilters -> MealFitCard(
+                    state.filters.hasFilters ||
+                        hasManualFilters ||
+                        state.query.isNotBlank() -> MealFitCard(
                         modifier = Modifier.fillMaxWidth(),
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                     ) {
@@ -395,7 +404,9 @@ private fun DiscoverHero(
 @Composable
 private fun FilterChipsRow(
     state: DiscoverUiState,
+    aiState: AiParseUiState,
     onTogglePantry: () -> Unit,
+    onAiParse: () -> Unit,
     onClearFilters: () -> Unit,
 ) {
     val maxTime = state.maxMinutesText.toIntOrNull() ?: state.filters.maxMinutes
@@ -412,6 +423,33 @@ private fun FilterChipsRow(
         horizontalArrangement = Arrangement.spacedBy(MealFitSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (aiState.ready || aiState.parsing || aiState.used) {
+            AssistChip(
+                onClick = onAiParse,
+                enabled = aiState.ready && !aiState.parsing,
+                shape = CircleShape,
+                label = {
+                    Text(
+                        stringResource(
+                            if (aiState.parsing) R.string.discover_ai_parsing
+                            else R.string.discover_ai_parse,
+                        ),
+                    )
+                },
+                colors = AssistChipDefaults.assistChipColors(
+                    containerColor = if (aiState.used) {
+                        MaterialTheme.colorScheme.tertiaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    },
+                    labelColor = if (aiState.used) {
+                        MaterialTheme.colorScheme.onTertiaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                ),
+            )
+        }
         if (state.pantrySize > 0) {
             FilterChip(
                 selected = state.onlyPantry,

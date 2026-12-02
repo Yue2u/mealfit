@@ -2,6 +2,9 @@ package com.mealfit.ui.screens.discover
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mealfit.data.ai.AuxModelManager
+import com.mealfit.data.ai.EmbeddingMatcher
+import com.mealfit.data.ai.AiIntentParser
 import com.mealfit.data.network.DataError
 import com.mealfit.data.network.Outcome
 import com.mealfit.data.nutrition.NutritionRepository
@@ -38,6 +41,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+
+data class AiParseUiState(
+    val ready: Boolean = false,
+    val parsing: Boolean = false,
+    val used: Boolean = false,
+)
 
 data class DiscoverUiState(
     val query: String = "",
@@ -95,6 +104,9 @@ class DiscoverViewModel(
     nutritionRepository: NutritionRepository,
     priceRepository: PriceRepository,
     settingsRepository: SettingsRepository,
+    private val routerModelManager: AuxModelManager,
+    private val aiParser: AiIntentParser,
+    private val embeddingMatcher: EmbeddingMatcher,
 ) : ViewModel() {
 
     private val engine = MealEngine()
@@ -108,17 +120,38 @@ class DiscoverViewModel(
     private val onlyPantry = MutableStateFlow(false)
     private val isRefreshing = MutableStateFlow(false)
     private val error = MutableStateFlow<DataError?>(null)
+    private val aiFilters = MutableStateFlow<MealFilters?>(null)
+    private val aiParsing = MutableStateFlow(false)
     private val pricing = MutableStateFlow<PricingContext?>(null)
 
-    private val routed = query
+    private val heuristicRouted = query
         .debounce(QUERY_DEBOUNCE_MS)
         .map(router::route)
         .distinctUntilChanged()
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.Eagerly,
-            initialValue = MealFilters(),
+
+    private val routed = combine(heuristicRouted, aiFilters) { heuristic, ai ->
+        ai ?: heuristic
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = MealFilters(),
+    )
+
+    val aiState: StateFlow<AiParseUiState> = combine(
+        routerModelManager.status,
+        aiParsing,
+        aiFilters,
+    ) { status, parsing, filters ->
+        AiParseUiState(
+            ready = status is com.mealfit.domain.ai.ModelStatus.Ready,
+            parsing = parsing,
+            used = filters != null,
         )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+        initialValue = AiParseUiState(),
+    )
 
     private val constraints = combine(
         onlyPantry,
@@ -182,6 +215,14 @@ class DiscoverViewModel(
                 (maxKcal == null || (factsForRecipe?.kcal?.let { it <= maxKcal } == true)) &&
                 (minProtein == null || (factsForRecipe?.protein?.let { it >= minProtein } == true))
         }
+        val semanticAliases = if (context != null && pantry.isNotEmpty() && embeddingMatcher.isAvailable()) {
+            embeddingMatcher.aliases(
+                pantryNames = pantry.map { it.name },
+                canonicalNames = context.nutrition.entries.map { it.name },
+            )
+        } else {
+            emptySet()
+        }
         val budgetPerServing = manual.budget.toBudgetOrNull() ?: filters.maxCostPerServing
         val costs = if (context == null) {
             emptyMap()
@@ -200,6 +241,7 @@ class DiscoverViewModel(
                 onlyWithMatches = constraints.onlyPantry,
                 budgetPerServing = budgetPerServing,
                 costFor = { recipe -> costs[recipe.id] },
+                extraNames = semanticAliases,
             ),
             pantrySize = pantry.size,
             onlyPantry = constraints.onlyPantry,
@@ -267,6 +309,7 @@ class DiscoverViewModel(
 
     fun onQueryChange(value: String) {
         query.value = value
+        aiFilters.value = null
     }
 
     fun onBudgetChange(value: String) {
@@ -306,6 +349,22 @@ class DiscoverViewModel(
     fun clearFilters() {
         query.value = routed.value.query
         manualFilters.value = ManualFilters()
+        aiFilters.value = null
+    }
+
+    fun runAiParse() {
+        val text = query.value.trim()
+        if (text.isEmpty() || aiParsing.value) return
+        viewModelScope.launch {
+            aiParsing.value = true
+            val fallback = router.route(text)
+            val parsed = aiParser.parse(text, fallback)
+            if (parsed != null) {
+                aiFilters.value = parsed
+                query.value = parsed.query
+            }
+            aiParsing.value = false
+        }
     }
 
     fun retry() {
@@ -339,6 +398,9 @@ class DiscoverViewModel(
                 nutritionRepository = container.nutritionRepository,
                 priceRepository = container.priceRepository,
                 settingsRepository = container.settingsRepository,
+                routerModelManager = container.routerModelManager,
+                aiParser = container.aiIntentParser,
+                embeddingMatcher = container.embeddingMatcher,
             )
         }
     }

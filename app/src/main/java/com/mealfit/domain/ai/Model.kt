@@ -36,7 +36,7 @@ data class ChefModel(
 
     companion object {
         const val BYTES_PER_GB = 1_000_000_000.0
-        const val STORAGE_HEADROOM_BYTES = 1_000_000_000L
+        const val STORAGE_HEADROOM_BYTES = 512_000_000L
     }
 }
 
@@ -70,25 +70,25 @@ object ModelCatalog {
     )
 
     val balanced = ChefModel(
-        id = "qwen3.5-2b-int8",
+        id = "gemma-4-e2b-it",
         tier = ModelTier.BALANCED,
-        displayName = "Qwen3.5 2B (int8)",
-        fileName = "qwen3.5-2b-int8.litertlm",
-        url = "https://huggingface.co/litert-community/Qwen3.5-2B/resolve/main/Qwen3.5-2B_int8.litertlm",
-        sizeBytes = 2_119_843_840L,
+        displayName = "Gemma 4 E2B",
+        fileName = "gemma-4-e2b-it.litertlm",
+        url = "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm",
+        sizeBytes = 2_588_147_712L,
         minRamBytes = 7_500_000_000L,
-        summary = "Balanced: understands substitutions and portions, needs 8 GB RAM.",
+        summary = "Balanced: strong general answers, fast on CPU, needs 8 GB RAM.",
     )
 
     val quality = ChefModel(
-        id = "qwen3.5-4b-int4",
+        id = "gemma-4-e4b-it",
         tier = ModelTier.QUALITY,
-        displayName = "Qwen3.5 4B (int4)",
-        fileName = "qwen3.5-4b-int4.litertlm",
-        url = "https://huggingface.co/litert-community/Qwen3.5-4B/resolve/main/Qwen3.5-4B_mixed_int4.litertlm",
-        sizeBytes = 2_754_166_784L,
+        displayName = "Gemma 4 E4B",
+        fileName = "gemma-4-e4b-it.litertlm",
+        url = "https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm/resolve/main/gemma-4-E4B-it.litertlm",
+        sizeBytes = 3_659_530_240L,
         minRamBytes = 11_500_000_000L,
-        summary = "Best answers, slower on CPU. Needs 12 GB RAM and more free space.",
+        summary = "Best answers, needs 12 GB RAM and about 4 GB of free storage.",
     )
 
     val all: List<ChefModel> = listOf(lite, balanced, quality)
@@ -96,12 +96,13 @@ object ModelCatalog {
     fun byId(id: String?): ChefModel? = all.firstOrNull { it.id == id }
 
     /**
-     * The best tier the device can actually run. Checks both RAM and free
-     * storage so we never recommend a model that cannot fit on disk.
+     * The best tier the device can run, decided by RAM. Free storage is shown
+     * separately: it changes over time and should disable a download, not
+     * silently downgrade the recommendation.
      */
     fun recommended(device: DeviceSpecs): ChefModel = all
         .sortedByDescending { it.tier.ordinal }
-        .firstOrNull { it.fitsRam(device.totalRamBytes) && it.fitsStorage(device.freeStorageBytes) }
+        .firstOrNull { it.fitsRam(device.totalRamBytes) }
         ?: lite
 
     fun nextSmaller(model: ChefModel): ChefModel? =

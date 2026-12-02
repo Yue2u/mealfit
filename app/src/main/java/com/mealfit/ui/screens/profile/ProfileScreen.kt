@@ -337,7 +337,11 @@ private fun ModelPickerCard(
                 ModelRow(
                     model = model,
                     selected = model.id == state.modelSpec.id,
-                    recommended = model.id == state.recommendedModelId,
+                    // Do not advertise a smaller tier than the one already
+                    // installed: the recommendation then only reflects the
+                    // temporary free space, not the device specs.
+                    recommended = model.id == state.recommendedModelId &&
+                        model.tier.ordinal >= state.modelSpec.tier.ordinal,
                     canRun = canRun,
                     onSelect = { onSelectModel(model) },
                 )

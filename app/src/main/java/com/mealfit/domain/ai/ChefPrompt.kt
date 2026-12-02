@@ -6,8 +6,8 @@ import com.mealfit.domain.pricing.RecipeCost
 import java.util.Locale
 
 /**
- * Qwen2.5 Instruct uses ChatML. MediaPipe does not apply a chat template, so
- * the prompt is wrapped explicitly.
+ * LiteRT-LM applies the chat template bundled with the model, so the prompt is
+ * plain text: a system instruction and a user message.
  */
 object ChefPrompt {
 

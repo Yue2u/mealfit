@@ -54,8 +54,9 @@ class ModelManager(
     private var job: Job? = null
 
     init {
-        // Free the space used by the MediaPipe Qwen2.5 model we replaced.
+        // Free the space used by models we no longer ship.
         File(modelDir, LEGACY_FILE_NAME).delete()
+        deleteUnknownModels()
     }
 
     fun modelPath(): String? = fileFor(_selected.value)
@@ -88,6 +89,7 @@ class ModelManager(
 
     fun download() {
         if (job?.isActive == true) return
+        deleteUnknownModels()
         val model = _selected.value
         if (!model.fitsRam(device.totalRamBytes)) {
             _status.value = ModelStatus.Failed("Not enough RAM for this model")
@@ -204,6 +206,15 @@ class ModelManager(
     private fun deleteOtherModels(keep: ChefModel) {
         models.filter { it.id != keep.id }.forEach { fileFor(it).delete() }
         File(modelDir, LEGACY_FILE_NAME).delete()
+        deleteUnknownModels(keep = keep)
+    }
+
+    /** Removes leftovers from model tiers that are no longer in the catalog. */
+    private fun deleteUnknownModels(keep: ChefModel? = null) {
+        val known = models.map { it.fileName }.toSet() + keep?.fileName
+        modelDir.listFiles()?.forEach { file ->
+            if (file.isFile && file.name !in known) file.delete()
+        }
     }
 
     private fun freeStorageBytes(): Long = runCatching {

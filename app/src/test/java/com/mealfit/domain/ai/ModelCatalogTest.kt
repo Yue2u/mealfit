@@ -28,9 +28,12 @@ class ModelCatalogTest {
     }
 
     @Test
-    fun `low storage downgrades the recommendation`() {
-        val recommended = ModelCatalog.recommended(device(12, 2))
-        assertEquals(ModelTier.LITE, recommended.tier)
+    fun `low storage does not downgrade the RAM tier`() {
+        val device = device(12, 2)
+        val recommended = ModelCatalog.recommended(device)
+
+        assertEquals(ModelTier.QUALITY, recommended.tier)
+        assertTrue(!recommended.fitsStorage(device.freeStorageBytes))
     }
 
     @Test

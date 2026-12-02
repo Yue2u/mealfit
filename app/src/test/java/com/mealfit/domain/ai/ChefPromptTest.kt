@@ -22,35 +22,30 @@ class ChefPromptTest {
     )
 
     @Test
-    fun `wraps the prompt in Qwen chat markers`() {
-        val prompt = ChefPrompt.build(
-            system = ChefPrompt.system("en"),
-            user = ChefPrompt.user(
-                recipe = recipe,
-                nutrition = RecipeNutrition(
-                    perServing = NutritionFacts(kcal = 300.0, protein = 8.0, fat = 6.0, carbs = 50.0),
-                    servings = 4,
-                    matchedIngredients = 1,
-                    totalIngredients = 1,
-                ),
-                cost = RecipeCost(
-                    total = 2.0,
-                    perServing = 0.5,
-                    servings = 4,
-                    matchedIngredients = 1,
-                    totalIngredients = 1,
-                    currency = "USD",
-                ),
-                question = "Can I use less sugar?",
+    fun `includes recipe facts and the question in the user prompt`() {
+        val prompt = ChefPrompt.user(
+            recipe = recipe,
+            nutrition = RecipeNutrition(
+                perServing = NutritionFacts(kcal = 300.0, protein = 8.0, fat = 6.0, carbs = 50.0),
+                servings = 4,
+                matchedIngredients = 1,
+                totalIngredients = 1,
             ),
+            cost = RecipeCost(
+                total = 2.0,
+                perServing = 0.5,
+                servings = 4,
+                matchedIngredients = 1,
+                totalIngredients = 1,
+                currency = "USD",
+            ),
+            question = "Can I use less sugar?",
         )
 
-        assertTrue(prompt.contains("<|im_start|>system"))
-        assertTrue(prompt.contains("<|im_start|>user"))
-        assertTrue(prompt.endsWith("<|im_start|>assistant\n"))
         assertTrue(prompt.contains("Pancakes"))
         assertTrue(prompt.contains("Can I use less sugar?"))
-        assertTrue(prompt.contains("300 kcal") || prompt.contains("300"))
+        assertTrue(prompt.contains("300"))
+        assertTrue(prompt.contains("0.50 USD"))
     }
 
     @Test

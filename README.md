@@ -101,6 +101,8 @@ adb shell am start -n com.mealfit.debug/com.mealfit.MainActivity
 ./gradlew testDebugUnitTest   # 111 юнит-тестов: маппер, репозитории, матчер, КБЖУ, цены, регионы, план, NL-фильтры, выбор модели, курсы валют
 ```
 
+`assembleDebug` собирает три APK: универсальный и по одному на ABI. Для телефона ставьте `app/build/outputs/apk/debug/app-arm64-v8a-debug.apk` (~75 МБ вместо ~140 МБ), для эмулятора — `app-x86_64-debug.apk`; так `adb install` идёт заметно быстрее. JNI-библиотека MediaPipe для LLM (`libmediapipe_tasks_textgenai_jni.so`) исключена: TextEmbedder использует только `libmediapipe_tasks_jni.so`.
+
 Эмулятор в WSL требует доступа к `/dev/kvm`. Если пользователь добавлен в группу `kvm` только что, текущая сессия группы не видит — запускайте через `newgrp`:
 
 ```bash

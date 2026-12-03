@@ -65,6 +65,23 @@ android {
 
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        // tasks-text ships a JNI library for MediaPipe's on-device LLM
+        // generator; we only use its TextEmbedder, which loads tasks_jni.
+        jniLibs.excludes += "**/libmediapipe_tasks_textgenai_jni.so"
+    }
+
+    /**
+     * Debug builds carry ~120 MB of native LiteRT/MediaPipe libraries for two
+     * ABIs. Per-ABI APKs halve the size pushed to a phone over adb, and the
+     * universal APK stays available for sharing.
+     */
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "x86_64")
+            isUniversalApk = true
+        }
     }
 }
 

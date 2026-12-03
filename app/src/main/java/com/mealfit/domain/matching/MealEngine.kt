@@ -3,6 +3,7 @@ package com.mealfit.domain.matching
 import com.mealfit.domain.model.PantryItem
 import com.mealfit.domain.model.Recipe
 import com.mealfit.domain.model.RecipeIngredient
+import com.mealfit.domain.search.FoodLexicon
 
 data class RankedRecipe(
     val recipe: Recipe,
@@ -47,8 +48,11 @@ class MealEngine {
         costPerServing: Double? = null,
         extraNames: Set<String> = emptySet(),
     ): RankedRecipe {
+        val names = (pantryNames + extraNames).flatMap { name ->
+            listOf(name) + FoodLexicon.englishVariants(name)
+        }
         val (have, missing) = recipe.ingredients.partition { ingredient ->
-            pantryNames.any { pantryName ->
+            names.any { pantryName ->
                 IngredientMatcher.matches(pantryName, ingredient.name)
             } || extraNames.any { alias ->
                 IngredientMatcher.matchesAlias(alias, ingredient.name)

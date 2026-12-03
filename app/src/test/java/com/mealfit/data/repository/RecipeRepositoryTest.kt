@@ -9,6 +9,7 @@ import com.mealfit.data.network.Outcome
 import com.mealfit.data.network.TheMealDbApi
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -69,6 +70,22 @@ class RecipeRepositoryTest {
     }
 
     @Test
+    fun `russian query finds meals by name and ingredients`() = runTest {
+        server.enqueue(
+            MockResponse()
+                .setHeader("Content-Type", "application/json")
+                .setBody(RESPONSE_JSON),
+        )
+        repository.refresh("chicken")
+
+        val byName = repository.observeRecipes("курица").first().map { it.name }
+        val byIngredient = repository.observeRecipes("куриная грудка").first().map { it.name }
+
+        assertEquals(listOf("Teriyaki Chicken Casserole"), byName)
+        assertEquals(listOf("Teriyaki Chicken Casserole"), byIngredient)
+    }
+
+    @Test
     fun `blank refresh asks every first letter and merges the catalogue`() = runTest {
         server.enqueue(
             MockResponse()
@@ -114,14 +131,6 @@ class RecipeRepositoryTest {
         val ingredients = mutableListOf<RecipeIngredientEntity>()
 
         override fun observeAll(): Flow<List<RecipeWithIngredients>> = flowOf(snapshot())
-
-        override fun observeByQuery(query: String): Flow<List<RecipeWithIngredients>> = flowOf(
-            snapshot().filter {
-                it.recipe.name.contains(query, ignoreCase = true) ||
-                    it.recipe.category.orEmpty().contains(query, ignoreCase = true) ||
-                    it.recipe.area.orEmpty().contains(query, ignoreCase = true)
-            },
-        )
 
         override fun observeById(id: String): Flow<RecipeWithIngredients?> =
             flowOf(snapshot().firstOrNull { it.recipe.id == id })

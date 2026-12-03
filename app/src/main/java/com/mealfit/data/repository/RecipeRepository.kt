@@ -11,6 +11,7 @@ import com.mealfit.data.network.TheMealDbApi
 import com.mealfit.data.network.apiCall
 import com.mealfit.data.network.toRecipe
 import com.mealfit.domain.model.Recipe
+import com.mealfit.domain.search.FoodLexicon
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -27,9 +28,11 @@ class RecipeRepository(
 ) {
 
     fun observeRecipes(query: String): Flow<List<Recipe>> {
-        val trimmed = query.trim()
-        val source = if (trimmed.isEmpty()) dao.observeAll() else dao.observeByQuery(trimmed)
-        return source.map { recipes -> recipes.map(RecipeWithIngredients::toDomain) }
+        val terms = FoodLexicon.queryTerms(query)
+        return dao.observeAll().map { recipes ->
+            val mapped = recipes.map(RecipeWithIngredients::toDomain)
+            if (terms.isEmpty()) mapped else mapped.filter { FoodLexicon.matches(it, terms) }
+        }
     }
 
     fun observeRecipe(id: String): Flow<Recipe?> =
@@ -44,7 +47,11 @@ class RecipeRepository(
      */
     suspend fun refresh(query: String): Outcome<Int> = withContext(ioDispatcher) {
         val trimmed = query.trim()
-        val recipes = if (trimmed.isEmpty()) fetchWholeCatalogue() else fetchByName(trimmed)
+        val recipes = if (trimmed.isEmpty()) {
+            fetchWholeCatalogue()
+        } else {
+            fetchByName(FoodLexicon.englishSearchTerm(trimmed) ?: trimmed)
+        }
         when (recipes) {
             is Outcome.Err -> recipes
             is Outcome.Ok -> {

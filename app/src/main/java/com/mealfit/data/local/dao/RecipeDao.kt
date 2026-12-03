@@ -18,18 +18,6 @@ interface RecipeDao {
     fun observeAll(): Flow<List<RecipeWithIngredients>>
 
     @Transaction
-    @Query(
-        """
-        SELECT * FROM recipes
-        WHERE name LIKE '%' || :query || '%'
-           OR IFNULL(category, '') LIKE '%' || :query || '%'
-           OR IFNULL(area, '') LIKE '%' || :query || '%'
-        ORDER BY name COLLATE NOCASE ASC
-        """,
-    )
-    fun observeByQuery(query: String): Flow<List<RecipeWithIngredients>>
-
-    @Transaction
     @Query("SELECT * FROM recipes WHERE id = :id")
     fun observeById(id: String): Flow<RecipeWithIngredients?>
 

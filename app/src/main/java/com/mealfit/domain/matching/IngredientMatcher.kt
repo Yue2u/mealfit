@@ -68,6 +68,18 @@ object IngredientMatcher {
         }
     }
 
+    /**
+     * Semantic aliases are looser than pantry names: "bell pepper" should
+     * match "red bell peppers" even though the recipe adds a descriptor. The
+     * alias still has to appear in full, so "bell pepper" never matches
+     * "black pepper".
+     */
+    fun matchesAlias(aliasName: String, ingredientName: String): Boolean {
+        val alias = tokens(aliasName)
+        val ingredient = tokens(ingredientName)
+        return alias.isNotEmpty() && ingredient.containsAll(alias)
+    }
+
     private fun singularize(token: String): String = when {
         token.length <= 3 -> token
         token.endsWith("ies") -> token.dropLast(3) + "y"

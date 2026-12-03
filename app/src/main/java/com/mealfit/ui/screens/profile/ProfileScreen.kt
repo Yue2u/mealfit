@@ -8,7 +8,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -23,8 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
@@ -35,6 +32,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -200,9 +198,9 @@ private fun ProfileContent(
                         text = stringResource(R.string.profile_city_label),
                         style = MaterialTheme.typography.labelLarge,
                     )
-                    CityPicker(
-                        cities = region.cities,
-                        selectedCity = state.city,
+                    CityField(
+                        city = state.city,
+                        suggestions = region.cities,
                         onCitySelected = onCitySelected,
                     )
                 }
@@ -1048,30 +1046,39 @@ private fun ChefModel.summaryText(): String = stringResource(
 )
 
 @Composable
-private fun CityPicker(
-    cities: List<String>,
-    selectedCity: String,
+private fun CityField(
+    city: String,
+    suggestions: List<String>,
     onCitySelected: (String) -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton(
-            onClick = { expanded = true },
-            modifier = Modifier.fillMaxWidth(),
+    var text by remember(city) { mutableStateOf(city) }
+    OutlinedTextField(
+        value = text,
+        onValueChange = { text = it },
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true,
+        trailingIcon = {
+            TextButton(
+                onClick = { onCitySelected(text.trim()) },
+                enabled = text.isNotBlank() && text.trim() != city,
+            ) {
+                Text(stringResource(R.string.profile_city_save))
+            }
+        },
+    )
+    if (suggestions.isNotEmpty()) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(selectedCity)
-        }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-        ) {
-            cities.forEach { city ->
-                DropdownMenuItem(
-                    text = { Text(city) },
+            suggestions.forEach { suggestion ->
+                FilterChip(
+                    selected = suggestion == city,
                     onClick = {
-                        expanded = false
-                        onCitySelected(city)
+                        text = suggestion
+                        onCitySelected(suggestion)
                     },
+                    label = { Text(suggestion) },
                 )
             }
         }

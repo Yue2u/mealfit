@@ -146,6 +146,7 @@
     <string name="profile_location_subtitle">Валюта и цены зависят от региона, а не от языка приложения.</string>
     <string name="profile_region_label">Ценовой регион</string>
     <string name="profile_city_label">Город</string>
+    <string name="profile_city_save">Сохранить</string>
     <string name="profile_detect">Определить по геолокации</string>
     <string name="profile_detecting">Определяем местоположение…</string>
     <string name="profile_message_detected">Регион обновлён по геолокации</string>

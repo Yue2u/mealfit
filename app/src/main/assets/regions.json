@@ -12,7 +12,10 @@
       "cities": [
         "New York",
         "Los Angeles",
-        "Chicago"
+        "Chicago",
+        "Houston",
+        "Seattle",
+        "Miami"
       ],
       "countries": [
         "US"
@@ -30,7 +33,17 @@
         "Paris",
         "Madrid",
         "Rome",
-        "Amsterdam"
+        "Amsterdam",
+        "Vienna",
+        "Lisbon",
+        "Prague",
+        "Warsaw",
+        "Stockholm",
+        "Copenhagen",
+        "Dublin",
+        "Athens",
+        "Helsinki",
+        "Brussels"
       ],
       "countries": [
         "DE",
@@ -64,7 +77,10 @@
       "cities": [
         "London",
         "Manchester",
-        "Edinburgh"
+        "Birmingham",
+        "Edinburgh",
+        "Glasgow",
+        "Leeds"
       ],
       "countries": [
         "GB"
@@ -80,7 +96,13 @@
       "cities": [
         "Moscow",
         "Saint Petersburg",
-        "Kazan"
+        "Kazan",
+        "Novosibirsk",
+        "Yekaterinburg",
+        "Nizhny Novgorod",
+        "Samara",
+        "Krasnodar",
+        "Vladivostok"
       ],
       "countries": [
         "RU"

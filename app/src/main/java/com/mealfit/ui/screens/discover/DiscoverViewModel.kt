@@ -83,6 +83,7 @@ private data class Constraints(
     val filters: MealFilters,
     val diet: Diet,
     val allergies: Set<Allergen>,
+    val semanticAliases: Set<String>,
 )
 
 private data class PricingContext(
@@ -123,6 +124,7 @@ class DiscoverViewModel(
     private val aiFilters = MutableStateFlow<MealFilters?>(null)
     private val aiParsing = MutableStateFlow(false)
     private val pricing = MutableStateFlow<PricingContext?>(null)
+    private val semanticAliases = MutableStateFlow<Set<String>>(emptySet())
 
     private val heuristicRouted = query
         .debounce(QUERY_DEBOUNCE_MS)
@@ -157,12 +159,14 @@ class DiscoverViewModel(
         onlyPantry,
         routed,
         settingsRepository.settings,
-    ) { only, filters, settings ->
+        semanticAliases,
+    ) { only, filters, settings, aliases ->
         Constraints(
             onlyPantry = only,
             filters = filters,
             diet = settings.diet,
             allergies = settings.allergies,
+            semanticAliases = aliases,
         )
     }
 
@@ -215,14 +219,7 @@ class DiscoverViewModel(
                 (maxKcal == null || (factsForRecipe?.kcal?.let { it <= maxKcal } == true)) &&
                 (minProtein == null || (factsForRecipe?.protein?.let { it >= minProtein } == true))
         }
-        val semanticAliases = if (context != null && pantry.isNotEmpty() && embeddingMatcher.isAvailable()) {
-            embeddingMatcher.aliases(
-                pantryNames = pantry.map { it.name },
-                canonicalNames = context.nutrition.entries.map { it.name },
-            )
-        } else {
-            emptySet()
-        }
+        val semanticAliases = constraints.semanticAliases
         val budgetPerServing = manual.budget.toBudgetOrNull() ?: filters.maxCostPerServing
         val costs = if (context == null) {
             emptyMap()
@@ -304,6 +301,22 @@ class DiscoverViewModel(
                 .debounce(NETWORK_DEBOUNCE_MS)
                 .distinctUntilChanged()
                 .collect { filters -> refreshCatalogue(filters.query) }
+        }
+        viewModelScope.launch(Dispatchers.Default) {
+            combine(pantryRepository.observeItems(), pricing) { pantry, context ->
+                pantry.map { it.name } to context?.nutrition
+            }.collect { (names, nutrition) ->
+                semanticAliases.value = if (
+                    names.isEmpty() || nutrition == null || !embeddingMatcher.isAvailable()
+                ) {
+                    emptySet()
+                } else {
+                    embeddingMatcher.aliases(
+                        pantryNames = names,
+                        canonicalNames = nutrition.entries.map { it.name },
+                    )
+                }
+            }
         }
     }
 

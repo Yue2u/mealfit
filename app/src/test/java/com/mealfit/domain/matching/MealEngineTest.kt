@@ -43,6 +43,19 @@ class MealEngineTest {
     }
 
     @Test
+    fun `semantic alias matches a described ingredient but not another pepper`() {
+        val recipe = recipe("1", "Roast", "red bell peppers", "black pepper")
+
+        val ranked = engine.rank(
+            recipes = listOf(recipe),
+            pantry = listOf(pantry("capsicum")),
+            extraNames = setOf("bell pepper"),
+        )
+
+        assertEquals(listOf("red bell peppers"), ranked.first().have.map { it.name })
+    }
+
+    @Test
     fun `ranks higher coverage first`() {
         val full = recipe("1", "Full", "eggs", "milk")
         val partial = recipe("2", "Partial", "eggs", "flour", "sugar")

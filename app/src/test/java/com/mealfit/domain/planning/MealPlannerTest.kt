@@ -189,6 +189,46 @@ class MealPlannerTest {
         assertEquals(listOf("priced"), candidates.map { it.recipe.id })
     }
 
+    @Test
+    fun `protein target prefers high protein dishes`() {
+        val low = candidates(21, cost = 1.0, kcal = 500.0, protein = 8.0)
+        val high = (0 until 40).map { index ->
+            candidate("p$index", cost = 2.0, kcal = 500.0, protein = 45.0)
+        }
+
+        val plan = planner.plan(
+            low + high,
+            budget = 200.0,
+            currency = "USD",
+            startDate = start,
+            targetKcalPerDay = 2000,
+            targetProteinPerDay = 150.0,
+        )
+
+        assertTrue(plan.isOnCalorieTarget)
+        assertTrue(plan.averageProteinPerDay!! >= 150.0)
+    }
+
+    @Test
+    fun `protein upgrades still respect the budget`() {
+        val low = candidates(21, cost = 1.0, kcal = 500.0, protein = 8.0)
+        val high = (0 until 21).map { index ->
+            candidate("p$index", cost = 9.0, kcal = 500.0, protein = 45.0)
+        }
+
+        val plan = planner.plan(
+            low + high,
+            budget = 40.0,
+            currency = "USD",
+            startDate = start,
+            targetKcalPerDay = 2000,
+            targetProteinPerDay = 150.0,
+        )
+
+        assertTrue(plan.isWithinBudget)
+        assertTrue(plan.averageProteinPerDay!! < 150.0)
+    }
+
     private fun candidates(
         count: Int,
         cost: Double = 1.0 + 0.1,
@@ -196,6 +236,7 @@ class MealPlannerTest {
         coverage: Float = 0f,
         idPrefix: String = "r",
         kcal: Double = 500.0,
+        protein: Double? = null,
     ): List<MealCandidate> = (0 until count).map { index ->
         candidate(
             id = "$idPrefix$index",
@@ -203,6 +244,7 @@ class MealPlannerTest {
             category = category,
             coverage = coverage,
             kcal = kcal,
+            protein = protein,
         )
     }
 
@@ -212,10 +254,12 @@ class MealPlannerTest {
         category: String = "Main",
         coverage: Float = 0f,
         kcal: Double = 500.0,
+        protein: Double? = null,
     ): MealCandidate = MealCandidate(
         recipe = recipe(id, category),
         costPerServing = cost,
         kcalPerServing = kcal,
+        proteinPerServing = protein,
         coverage = coverage,
     )
 

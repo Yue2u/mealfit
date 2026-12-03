@@ -20,6 +20,16 @@ import java.util.Locale
 import kotlin.coroutines.resume
 
 /**
+ * A detected price region plus the city the device is actually in. The city is
+ * informational only: prices are estimated per region, so an unknown locality
+ * never blocks detection.
+ */
+data class DetectedPlace(
+    val region: Region,
+    val city: String?,
+)
+
+/**
  * Coarse, best-effort region detection. Any missing permission, provider or
  * Geocoder result returns null; the UI falls back to manual selection without
  * breaking anything.
@@ -35,7 +45,7 @@ class LocationRepository(
             PackageManager.PERMISSION_GRANTED
 
     @SuppressLint("MissingPermission")
-    suspend fun detectRegion(): Region? = withContext(ioDispatcher) {
+    suspend fun detectRegion(): DetectedPlace? = withContext(ioDispatcher) {
         if (!hasPermission()) return@withContext null
         val manager = context.getSystemService(LocationManager::class.java)
             ?: return@withContext null
@@ -43,15 +53,19 @@ class LocationRepository(
         val location = lastKnownLocation(manager) ?: requestSingleLocation(manager)
             ?: return@withContext null
 
-        val countryCode = runCatching {
+        val address = runCatching {
             @Suppress("DEPRECATION")
             Geocoder(context, Locale.getDefault())
                 .getFromLocation(location.latitude, location.longitude, 1)
                 ?.firstOrNull()
-                ?.countryCode
         }.getOrNull() ?: return@withContext null
 
-        regions.catalog().regionForCountry(countryCode)
+        val countryCode = address.countryCode ?: return@withContext null
+        val city = listOf(address.locality, address.subAdminArea, address.adminArea)
+            .firstOrNull { !it.isNullOrBlank() }
+            ?.trim()
+
+        DetectedPlace(regions.catalog().regionForCountry(countryCode), city)
     }
 
     @SuppressLint("MissingPermission")

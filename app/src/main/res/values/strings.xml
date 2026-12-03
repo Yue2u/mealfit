@@ -146,6 +146,7 @@
     <string name="profile_location_subtitle">Currency and prices follow the region, independently of the app language.</string>
     <string name="profile_region_label">Price region</string>
     <string name="profile_city_label">City</string>
+    <string name="profile_city_save">Save</string>
     <string name="profile_detect">Detect my region</string>
     <string name="profile_detecting">Detecting location…</string>
     <string name="profile_message_detected">Region updated from your location</string>

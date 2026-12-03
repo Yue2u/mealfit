@@ -278,6 +278,7 @@ private fun DiscoverContent(
                 when {
                     state.filters.hasFilters ||
                         hasManualFilters ||
+                        state.onlyPantry ||
                         state.query.isNotBlank() -> MealFitCard(
                         modifier = Modifier.fillMaxWidth(),
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,

@@ -58,6 +58,7 @@ class MealPlanner(
         variant: Int = 0,
         eaters: Int = 1,
         targetKcalPerDay: Int? = null,
+        targetProteinPerDay: Double? = null,
     ): WeeklyPlan {
         val people = eaters.coerceAtLeast(1)
         if (candidates.isEmpty() || days <= 0) {
@@ -84,12 +85,26 @@ class MealPlanner(
         val balanced = targetKcalPerDay
             ?.let { target -> balance(upgraded, candidates, limit, target, breakfastExists) }
             ?: upgraded
+        val proteinTarget = targetProteinPerDay?.takeIf { it > 0 }
+        val kcalTarget = targetKcalPerDay
+        val proteinBalanced = if (kcalTarget != null && proteinTarget != null) {
+            balanceProtein(
+                chosen = balanced,
+                candidates = candidates,
+                limit = limit,
+                targetKcal = kcalTarget,
+                targetProtein = proteinTarget,
+                breakfastExists = breakfastExists,
+            )
+        } else {
+            balanced
+        }
 
         val slots = MealSlot.entries
         val perDay = (0 until days).map { day ->
             slots.mapNotNull { slot ->
                 val index = day * slots.size + slot.ordinal
-                val candidate = balanced.getOrNull(index) ?: return@mapNotNull null
+                val candidate = proteinBalanced.getOrNull(index) ?: return@mapNotNull null
                 candidate.toPlannedMeal(slot)
             }.toMutableList()
         }.toMutableList()
@@ -215,10 +230,28 @@ class MealPlanner(
                 val remaining = limit - totalCost
                 if (remaining <= EPSILON) break
 
-                var bestProjected = dayKcal
+                var bestScore = abs(dayKcal - target)
                 var bestCost = Double.MAX_VALUE
                 var bestMealIndex = -1
                 var bestAddition: PlannedMeal? = null
+
+                fun consider(
+                    projected: Double,
+                    proteinGain: Double,
+                    cost: Double,
+                    mealIndex: Int,
+                    addition: PlannedMeal?,
+                ) {
+                    val score = abs(projected - target) - proteinGain * PROTEIN_GRAMS_WEIGHT
+                    if (score < bestScore - EPSILON ||
+                        (abs(score - bestScore) <= EPSILON && cost < bestCost)
+                    ) {
+                        bestScore = score
+                        bestCost = cost
+                        bestMealIndex = mealIndex
+                        bestAddition = addition
+                    }
+                }
 
                 // Option A: half a portion of a dish already planned for today.
                 day.forEachIndexed { index, meal ->
@@ -227,15 +260,8 @@ class MealPlanner(
                     val cost = meal.costPerServing * PORTION_STEP
                     if (cost > remaining + EPSILON) return@forEachIndexed
                     val projected = dayKcal + kcal * PORTION_STEP
-                    val score = abs(projected - target)
-                    if (score < abs(bestProjected - target) - EPSILON ||
-                        (abs(score - abs(bestProjected - target)) < EPSILON && cost < bestCost)
-                    ) {
-                        bestProjected = projected
-                        bestCost = cost
-                        bestMealIndex = index
-                        bestAddition = null
-                    }
+                    val proteinGain = (meal.proteinPerServing ?: 0.0) * PORTION_STEP
+                    consider(projected, proteinGain, cost, index, null)
                 }
 
                 // Option B: a whole extra dish in the day's lightest slot.
@@ -251,18 +277,16 @@ class MealPlanner(
                     val cost = candidate.costPerServing
                     if (cost > remaining + EPSILON) return@forEach
                     val projected = dayKcal + kcal
-                    val score = abs(projected - target)
-                    if (score < abs(bestProjected - target) - EPSILON ||
-                        (abs(score - abs(bestProjected - target)) < EPSILON && cost < bestCost)
-                    ) {
-                        bestProjected = projected
-                        bestCost = cost
-                        bestMealIndex = -1
-                        bestAddition = candidate.toPlannedMeal(lightestSlot)
-                    }
+                    consider(
+                        projected = projected,
+                        proteinGain = candidate.proteinPerServing ?: 0.0,
+                        cost = cost,
+                        mealIndex = -1,
+                        addition = candidate.toPlannedMeal(lightestSlot),
+                    )
                 }
 
-                if (abs(bestProjected - target) >= abs(dayKcal - target) - EPSILON) break
+                if (bestAddition == null && bestMealIndex < 0) break
 
                 val addition = bestAddition
                 if (addition != null) {
@@ -278,6 +302,91 @@ class MealPlanner(
             }
         }
         return days.map { it.toList() }
+    }
+
+    /**
+     * Greedy protein pass: protein targets often need 30-40% of calories, while
+     * the cheapest tier is carb-heavy. Swap meals for unused dishes that add
+     * protein without pushing the day past the calorie tolerance or the budget.
+     * Protein density is preferred over raw protein, so a 900 kcal "protein"
+     * dish does not win over a leaner one.
+     */
+    private fun balanceProtein(
+        chosen: List<MealCandidate>,
+        candidates: List<MealCandidate>,
+        limit: Double,
+        targetKcal: Int,
+        targetProtein: Double,
+        breakfastExists: Boolean,
+    ): List<MealCandidate> {
+        if (candidates.isEmpty()) return chosen
+        val result = chosen.toMutableList()
+        val used = result.mapTo(mutableSetOf()) { it.recipe.id }
+        var total = result.sumOf { it.costPerServing }
+        val slots = MealSlot.entries
+        val tolerance = WeeklyPlan.kcalTolerance(targetKcal)
+        val proteinTolerance = maxOf(MIN_PROTEIN_TOLERANCE, targetProtein * PROTEIN_TOLERANCE_RATIO)
+
+        for (day in 0 until result.size / slots.size) {
+            val start = day * slots.size
+            val end = minOf(start + slots.size, result.size)
+            var guard = 0
+            while (guard++ < MAX_SWAPS_PER_DAY) {
+                val dayKcal = (start until end)
+                    .mapNotNull { result[it].kcalPerServing }
+                    .takeIf { it.size == end - start }
+                    ?.sum()
+                    ?: break
+                val dayProtein = (start until end)
+                    .mapNotNull { result[it].proteinPerServing }
+                    .takeIf { it.size == end - start }
+                    ?.sum()
+                    ?: break
+                if (dayProtein >= targetProtein - proteinTolerance) break
+
+                var bestIndex = -1
+                var best: MealCandidate? = null
+                var bestScore = 0.0
+
+                for (index in start until end) {
+                    val current = result[index]
+                    val slot = slots[index % slots.size]
+                    val currentKcal = current.kcalPerServing ?: continue
+                    val currentProtein = current.proteinPerServing ?: continue
+                    candidates.forEach { candidate ->
+                        val candidateKcal = candidate.kcalPerServing ?: return@forEach
+                        val candidateProtein = candidate.proteinPerServing ?: return@forEach
+                        if (candidate.recipe.id in used) return@forEach
+                        if (slot == MealSlot.Breakfast && breakfastExists && !candidate.isBreakfast()) {
+                            return@forEach
+                        }
+                        val gain = candidateProtein - currentProtein
+                        if (gain <= EPSILON) return@forEach
+                        val deltaCost = candidate.costPerServing - current.costPerServing
+                        val projectedCost = total + deltaCost
+                        if (projectedCost > limit + EPSILON) return@forEach
+                        val projectedKcal = dayKcal - currentKcal + candidateKcal
+                        if (projectedKcal > targetKcal + tolerance) return@forEach
+                        val kcalPenalty = abs(projectedKcal - targetKcal) / targetKcal
+                        val score = gain / targetProtein - kcalPenalty * PROTEIN_KCAL_WEIGHT
+                        if (score > bestScore) {
+                            bestScore = score
+                            bestIndex = index
+                            best = candidate
+                        }
+                    }
+                }
+
+                val replacement = best
+                if (replacement == null || bestIndex < 0) break
+                val previous = result[bestIndex]
+                result[bestIndex] = replacement
+                used.remove(previous.recipe.id)
+                used.add(replacement.recipe.id)
+                total += replacement.costPerServing - previous.costPerServing
+            }
+        }
+        return result
     }
 
     private fun calorieShortfall(
@@ -412,5 +521,9 @@ class MealPlanner(
         private const val MAX_ADDITIONS_PER_DAY = 24
         private const val PORTION_STEP = 0.5
         private const val EPSILON = 1e-6
+        private const val MIN_PROTEIN_TOLERANCE = 5.0
+        private const val PROTEIN_TOLERANCE_RATIO = 0.05
+        private const val PROTEIN_KCAL_WEIGHT = 0.5
+        private const val PROTEIN_GRAMS_WEIGHT = 1.0
     }
 }

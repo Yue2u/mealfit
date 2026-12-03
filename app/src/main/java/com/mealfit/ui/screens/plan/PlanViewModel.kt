@@ -15,11 +15,15 @@ import com.mealfit.domain.search.Allergen
 import com.mealfit.domain.search.Diet
 import com.mealfit.ui.appViewModelFactory
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -50,6 +54,7 @@ private data class PlanContext(
     val targetCarbs: Double,
 )
 
+@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class PlanViewModel(
     repository: RecipeRepository,
     pantryRepository: PantryRepository,
@@ -60,7 +65,15 @@ class PlanViewModel(
 
     private val planner = MealPlanner()
     private val pricing = MutableStateFlow<PlanContext?>(null)
-    private val budgetInput = MutableStateFlow("")
+    /**
+     * Raw text from the budget field. Kept separate from the flow that feeds
+     * the planner so typing is instant and clearing the field does not snap
+     * back to the default value mid-edit.
+     */
+    private val budgetDraft = MutableStateFlow<String?>(null)
+    private val appliedBudget = budgetDraft
+        .map { it?.toBudgetOrNull() }
+        .debounce(BUDGET_DEBOUNCE_MS)
     private val variant = MutableStateFlow(0)
 
     private val context = combine(
@@ -109,29 +122,30 @@ class PlanViewModel(
 
     private val plan = combine(
         candidates,
-        budgetInput,
+        appliedBudget,
         context,
         variant,
     ) { candidates, budget, context, variant ->
         if (candidates == null || context == null) return@combine null
         planner.plan(
             candidates = candidates,
-            budget = budget.toBudgetOrNull() ?: context.defaultBudget,
+            budget = budget ?: context.defaultBudget,
             currency = context.currency,
             variant = variant,
             eaters = context.eaters,
             targetKcalPerDay = context.targetKcal.takeIf { it > 0 },
+            targetProteinPerDay = context.targetProtein.takeIf { it > 0 },
         )
     }.flowOn(Dispatchers.Default)
 
     val uiState: StateFlow<PlanUiState> = combine(
         plan,
-        budgetInput,
+        budgetDraft,
         context,
     ) { plan, budget, context ->
         PlanUiState(
             plan = plan,
-            budgetText = budget.ifBlank { context?.defaultBudget?.toBudgetText().orEmpty() },
+            budgetText = budget ?: context?.defaultBudget?.toBudgetText().orEmpty(),
             currency = context?.currency ?: "USD",
             eaters = context?.eaters ?: 1,
             targetKcal = context?.targetKcal ?: 2000,
@@ -165,7 +179,7 @@ class PlanViewModel(
     }
 
     fun onBudgetChange(value: String) {
-        budgetInput.value = value
+        budgetDraft.value = value
             .filter { it.isDigit() || it == '.' || it == ',' }
             .take(MAX_BUDGET_LENGTH)
     }
@@ -189,6 +203,7 @@ class PlanViewModel(
 
     companion object {
         private const val MAX_BUDGET_LENGTH = 9
+        private const val BUDGET_DEBOUNCE_MS = 400L
 
         val Factory = appViewModelFactory { container ->
             PlanViewModel(

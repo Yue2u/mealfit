@@ -215,11 +215,14 @@ class ProfileViewModel(
         viewModelScope.launch {
             detecting.value = true
             message.value = null
-            val region = runCatching { locationRepository.detectRegion() }.getOrNull()
-            if (region == null) {
+            val place = runCatching { locationRepository.detectRegion() }.getOrNull()
+            if (place == null) {
                 message.value = ProfileMessage.Unavailable
             } else {
-                settingsRepository.setRegion(region.code, region.defaultCity)
+                settingsRepository.setRegion(
+                    place.region.code,
+                    place.city ?: place.region.defaultCity,
+                )
                 message.value = ProfileMessage.Detected
             }
             detecting.value = false

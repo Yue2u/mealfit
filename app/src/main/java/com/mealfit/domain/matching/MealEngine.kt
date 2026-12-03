@@ -29,9 +29,9 @@ class MealEngine {
         costFor: (Recipe) -> Double? = { null },
         extraNames: Set<String> = emptySet(),
     ): List<RankedRecipe> {
-        val pantryNames = pantry.map { it.name } + extraNames
+        val pantryNames = pantry.map { it.name }
         val ranked = recipes.map { recipe ->
-            rankOne(recipe, pantryNames, costFor(recipe))
+            rankOne(recipe, pantryNames, costFor(recipe), extraNames)
         }
         val filtered = ranked
             .filter { !onlyWithMatches || it.have.isNotEmpty() }
@@ -47,9 +47,12 @@ class MealEngine {
         costPerServing: Double? = null,
         extraNames: Set<String> = emptySet(),
     ): RankedRecipe {
-        val names = pantryNames + extraNames
         val (have, missing) = recipe.ingredients.partition { ingredient ->
-            names.any { pantryName -> IngredientMatcher.matches(pantryName, ingredient.name) }
+            pantryNames.any { pantryName ->
+                IngredientMatcher.matches(pantryName, ingredient.name)
+            } || extraNames.any { alias ->
+                IngredientMatcher.matchesAlias(alias, ingredient.name)
+            }
         }
         return RankedRecipe(
             recipe = recipe,

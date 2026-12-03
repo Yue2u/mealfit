@@ -33,7 +33,6 @@ class EmbeddingMatcher(
     suspend fun aliases(
         pantryNames: List<String>,
         canonicalNames: List<String>,
-        threshold: Float = 0.84f,
     ): Set<String> = withContext(Dispatchers.Default) {
         val key = pantryNames.toSet()
         if (key.isEmpty()) return@withContext emptySet()
@@ -52,10 +51,15 @@ class EmbeddingMatcher(
                         .map { (name, candidate) -> name to cosine(vector, candidate) }
                         .sortedByDescending { it.second }
                         .toList()
-                    scored.asSequence()
-                        .filter { it.second >= threshold }
-                        .take(MAX_ALIASES)
-                        .forEach { (name, _) -> add(name) }
+                    val best = scored.firstOrNull() ?: return@forEach
+                    val runnerUp = scored.getOrNull(1)?.second ?: 0f
+                    val confident = best.second >= MIN_SCORE && best.second - runnerUp >= MIN_MARGIN
+                    android.util.Log.d(
+                        "EmbeddingMatcher",
+                        "$pantry -> ${if (confident) best.first else "none"} " +
+                            "(${best.first}=${best.second}, next=${scored.getOrNull(1)?.first}=$runnerUp)",
+                    )
+                    if (confident) add(best.first)
                 }
             }
             aliasCache[key] = result
@@ -88,7 +92,13 @@ class EmbeddingMatcher(
         vectorCache[key]?.let { return it }
         return runCatching {
             val context = TextEmbedder.TextFormatContext.builder()
-                .setTaskType(TextEmbedder.EmbeddingType.SEMANTIC_SIMILARITY)
+                .setTaskType(
+                    if (role == TextEmbedder.TextRole.QUERY) {
+                        TextEmbedder.EmbeddingType.RETRIEVAL_QUERY
+                    } else {
+                        TextEmbedder.EmbeddingType.RETRIEVAL_DOCUMENT
+                    },
+                )
                 .setRole(role)
                 .build()
             val embedding = embedder.embed(text, context)
@@ -117,6 +127,12 @@ class EmbeddingMatcher(
     }
 
     private companion object {
-        const val MAX_ALIASES = 3
+        /**
+         * Retrieval-style embeddings are lower in absolute cosine than generic
+         * similarity, so the bar is lower here; the margin over the runner-up
+         * is what keeps loose neighbours like "cabbage" out.
+         */
+        const val MIN_SCORE = 0.5f
+        const val MIN_MARGIN = 0.03f
     }
 }

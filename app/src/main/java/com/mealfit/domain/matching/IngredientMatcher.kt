@@ -30,13 +30,21 @@ object IngredientMatcher {
         .map(::singularize)
         .joinToString(" ")
 
-    fun tokens(raw: String): Set<String> =
+    /**
+     * Matching walks every nutrition and price entry for every ingredient of
+     * every recipe, so the same names are tokenized millions of times. The
+     * catalogues are immutable, which makes this cache safe.
+     */
+    private val tokenCache = java.util.concurrent.ConcurrentHashMap<String, Set<String>>()
+
+    fun tokens(raw: String): Set<String> = tokenCache.getOrPut(raw) {
         normalize(raw)
             .split(' ')
             .filter(String::isNotEmpty)
             .map { tokenSynonyms[it] ?: it }
             .flatMap { it.split(' ') }
             .toSet()
+    }
 
     /**
      * Words that only narrow a product down ("chicken breast" is still chicken),

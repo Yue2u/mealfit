@@ -50,24 +50,54 @@ class NutritionTable(
     val pieceWeights: Map<String, Double> = emptyMap(),
     val densities: Map<String, Double> = emptyMap(),
 ) {
-    fun factsFor(ingredient: String): NutritionFacts? = entries
-        .firstOrNull { entry ->
-            IngredientMatcher.matches(entry.name, ingredient) ||
-                entry.aliases.any { IngredientMatcher.matches(it, ingredient) }
+    // The table is immutable, so per-ingredient lookups can be memoized. A plan
+    // pass asks the same questions thousands of times (790 recipes x their
+    // ingredients); without this cache the linear scan dominates the build.
+    private val factsCache = java.util.concurrent.ConcurrentHashMap<String, Any>()
+    private val pieceCache = java.util.concurrent.ConcurrentHashMap<String, Any>()
+    private val densityCache = java.util.concurrent.ConcurrentHashMap<String, Any>()
+
+    fun factsFor(ingredient: String): NutritionFacts? {
+        factsCache[ingredient]?.let { cached ->
+            return cached as? NutritionFacts
         }
-        ?.per100g
+        val value = entries
+            .firstOrNull { entry ->
+                IngredientMatcher.matches(entry.name, ingredient) ||
+                    entry.aliases.any { IngredientMatcher.matches(it, ingredient) }
+            }
+            ?.per100g
+        factsCache[ingredient] = value ?: MISSING
+        return value
+    }
 
-    fun pieceWeight(ingredient: String): Double? =
-        pieceWeights.entries
+    fun pieceWeight(ingredient: String): Double? {
+        pieceCache[ingredient]?.let { cached ->
+            return cached as? Double
+        }
+        val value = pieceWeights.entries
             .filter { IngredientMatcher.matches(it.key, ingredient) }
             .maxByOrNull { it.key.length }
             ?.value
+        pieceCache[ingredient] = value ?: MISSING
+        return value
+    }
 
-    fun density(ingredient: String): Double? =
-        densities.entries
+    fun density(ingredient: String): Double? {
+        densityCache[ingredient]?.let { cached ->
+            return cached as? Double
+        }
+        val value = densities.entries
             .filter { IngredientMatcher.matches(it.key, ingredient) }
             .maxByOrNull { it.key.length }
             ?.value
+        densityCache[ingredient] = value ?: MISSING
+        return value
+    }
+
+    private companion object {
+        val MISSING = Any()
+    }
 }
 
 data class RecipeNutrition(

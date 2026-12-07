@@ -19,12 +19,23 @@ class PriceTable(
     /** Below this amount a price is rounding noise (a pinch of salt), not a dish cost. */
     val meaningfulAmount: Double = 0.01,
 ) {
-    fun pricePerKg(ingredient: String): Double? = entries
-        .firstOrNull { entry ->
-            IngredientMatcher.matches(entry.name, ingredient) ||
-                entry.aliases.any { IngredientMatcher.matches(it, ingredient) }
+    // Same memoization as NutritionTable: plans ask for the same ingredients
+    // over and over, and each miss scans the whole price list.
+    private val priceCache = java.util.concurrent.ConcurrentHashMap<String, Any>()
+
+    fun pricePerKg(ingredient: String): Double? {
+        priceCache[ingredient]?.let { cached ->
+            return cached as? Double
         }
-        ?.pricePerKg
+        val value = entries
+            .firstOrNull { entry ->
+                IngredientMatcher.matches(entry.name, ingredient) ||
+                    entry.aliases.any { IngredientMatcher.matches(it, ingredient) }
+            }
+            ?.pricePerKg
+        priceCache[ingredient] = value ?: MISSING_PRICE
+        return value
+    }
 
     /**
      * Converts the USD base table into a region: exchange rate times the local
@@ -44,6 +55,7 @@ class PriceTable(
     }
 
     private companion object {
+        val MISSING_PRICE = Any()
         const val BASE_MEANINGFUL_AMOUNT = 0.01
     }
 }

@@ -375,6 +375,20 @@ adb shell pm install -r /data/local/tmp/mealfit.apk
 adb shell am start -n com.mealfit.debug/com.mealfit.MainActivity
 ```
 
+### Сборка на телефон по USB (Linux)
+
+`scripts/usb-build.sh` сам находит SDK (`ANDROID_HOME`, `ANDROID_SDK_ROOT` или `sdk.dir` в `local.properties`), проверяет, что телефон подключён и авторизован, определяет его ABI, собирает нужный debug APK, ставит его и запускает:
+
+```bash
+scripts/usb-build.sh              # собрать, установить, запустить
+scripts/usb-build.sh --logs       # то же + logcat приложения
+scripts/usb-build.sh --fresh      # сначала удалить старую версию
+scripts/usb-build.sh --no-build   # поставить уже собранный APK
+scripts/usb-build.sh --help       # все опции
+```
+
+Требуется JDK 17 и `adb` из platform-tools; на телефоне — включённая отладка по USB и подтверждённый RSA-ключ. Для обычного shell окружение можно подгрузить отдельно: `source scripts/android-env.sh`.
+
 Стек: Kotlin 2.4.21, Compose BOM 2026.05.01, AGP 8.13.2, Gradle 8.14.3, Room 2.8.5, Retrofit 3.0, OkHttp 4.12, WorkManager 2.11.2, LiteRT-LM 0.19.1, MediaPipe Tasks Text 1.2.3, Coil 3.5.
 
 ---

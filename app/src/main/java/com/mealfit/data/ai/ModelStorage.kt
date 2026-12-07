@@ -17,6 +17,7 @@ internal object ModelStorage {
     const val LEGACY_FILE_NAME = "qwen2.5-0.5b-instruct-q8.task"
 
     fun dir(context: Context): File = File(context.applicationContext.filesDir, "models")
+        .apply { if (!exists()) mkdirs() }
 
     fun file(context: Context, model: ChefModel): File = File(dir(context), model.fileName)
 
@@ -27,8 +28,13 @@ internal object ModelStorage {
         return file.isFile && file.length() >= MIN_BYTES
     }
 
+    /**
+     * StatFs throws on a path that does not exist yet, and the old code turned
+     * that into "0 bytes free", which disabled every download on a fresh
+     * install. The app files dir always exists, so measure that instead.
+     */
     fun freeBytes(context: Context): Long = runCatching {
-        android.os.StatFs(dir(context).path).availableBytes
+        android.os.StatFs(context.applicationContext.filesDir.path).availableBytes
     }.getOrDefault(0L)
 
     fun reclaimableBytes(context: Context, keep: ChefModel): Long = ModelCatalog.all

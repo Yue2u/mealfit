@@ -7,8 +7,14 @@ import com.mealfit.data.pricing.PriceRepository
 import com.mealfit.data.repository.PantryRepository
 import com.mealfit.data.repository.RecipeRepository
 import com.mealfit.data.settings.SettingsRepository
+import com.mealfit.domain.matching.MealEngine
+import com.mealfit.domain.nutrition.NutritionCalculator
+import com.mealfit.domain.planning.MealCandidate
 import com.mealfit.domain.planning.MealPlanner
 import com.mealfit.domain.planning.WeeklyPlan
+import com.mealfit.domain.pricing.PriceCalculator
+import com.mealfit.domain.model.Recipe
+import com.mealfit.domain.nutrition.NutritionFacts
 import com.mealfit.domain.pricing.PriceTable
 import com.mealfit.domain.nutrition.NutritionTable
 import com.mealfit.domain.search.Allergen
@@ -24,6 +30,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -64,6 +71,41 @@ class PlanViewModel(
 ) : ViewModel() {
 
     private val planner = MealPlanner()
+    private val engine = MealEngine()
+    private val priceCalculator = PriceCalculator()
+    private val nutritionCalculator = NutritionCalculator()
+
+    /**
+     * Price and nutrition parsing is the expensive part of [MealPlanner.candidates]
+     * (it walks every ingredient of every recipe), so memoize it per recipe and
+     * throw the cache away only when the tables themselves change.
+     */
+    private var preparedPrices: PriceTable? = null
+    private var preparedNutrition: NutritionTable? = null
+    private val prepared = HashMap<String, PreparedIngredient>()
+
+    private data class PreparedIngredient(
+        val costPerServing: Double?,
+        val facts: NutritionFacts?,
+    )
+
+    private fun prepare(recipe: Recipe, prices: PriceTable, nutrition: NutritionTable): PreparedIngredient {
+        if (preparedPrices !== prices || preparedNutrition !== nutrition) {
+            preparedPrices = prices
+            preparedNutrition = nutrition
+            prepared.clear()
+        }
+        prepared[recipe.id]?.let { return it }
+        val cost = priceCalculator
+            .perServing(recipe, prices, nutrition)
+            ?.takeIf { it.isRepresentative }
+            ?.perServing
+        val facts = nutritionCalculator
+            .perServing(recipe, nutrition)
+            ?.perServing
+        return PreparedIngredient(cost, facts).also { prepared[recipe.id] = it }
+    }
+
     private val pricing = MutableStateFlow<PlanContext?>(null)
     /**
      * Raw text from the budget field. Kept separate from the flow that feeds
@@ -111,12 +153,26 @@ class PlanViewModel(
                 planContext.diet.allows(recipe) &&
                     planContext.allergies.none { it.matches(recipe) }
             }
-            planner.candidates(
-                recipes = allowed,
-                pantryNames = pantry.map { it.name },
-                prices = planContext.prices,
-                nutrition = planContext.nutrition,
-            )
+            val pantryNames = pantry.map { it.name }
+            allowed
+                .mapNotNull { recipe ->
+                    val cached = prepare(recipe, planContext.prices, planContext.nutrition)
+                    val cost = cached.costPerServing ?: return@mapNotNull null
+                    MealCandidate(
+                        recipe = recipe,
+                        costPerServing = cost,
+                        kcalPerServing = cached.facts?.kcal,
+                        proteinPerServing = cached.facts?.protein,
+                        fatPerServing = cached.facts?.fat,
+                        carbsPerServing = cached.facts?.carbs,
+                        coverage = engine.rankOne(recipe, pantryNames).coverage,
+                    )
+                }
+                .distinctBy { it.recipe.id }
+                .sortedWith(
+                    compareBy<MealCandidate> { it.costPerServing }
+                        .thenBy { it.recipe.name.lowercase() },
+                )
         }
     }.flowOn(Dispatchers.Default)
 
@@ -139,7 +195,9 @@ class PlanViewModel(
     }.flowOn(Dispatchers.Default)
 
     val uiState: StateFlow<PlanUiState> = combine(
-        plan,
+        // Emit an empty plan immediately: the budget field must stay editable
+        // while the first (expensive) plan pass is still running.
+        plan.onStart { emit(null) },
         budgetDraft,
         context,
     ) { plan, budget, context ->

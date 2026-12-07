@@ -18,6 +18,22 @@ android {
     namespace = "com.mealfit"
     compileSdk = 36
 
+    // Release signing is configured from local.properties (gitignored):
+    // MEALFIT_RELEASE_KEYSTORE / _KEYALIAS / _STOREPASS / _KEYPASS.
+    // Without a keystore a release build falls back to the debug key so it
+    // still installs on a test device.
+    signingConfigs {
+        val keystorePath = localProperties.getProperty("MEALFIT_RELEASE_KEYSTORE")
+        if (keystorePath != null && file(keystorePath).isFile) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = localProperties.getProperty("MEALFIT_RELEASE_STOREPASS")
+                keyAlias = localProperties.getProperty("MEALFIT_RELEASE_KEYALIAS")
+                keyPassword = localProperties.getProperty("MEALFIT_RELEASE_KEYPASS")
+            }
+        }
+    }
+
     defaultConfig {
         applicationId = "com.mealfit"
         minSdk = 26
@@ -41,6 +57,8 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            signingConfig = signingConfigs.findByName("release")
+                ?: signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

@@ -331,9 +331,13 @@ class DiscoverViewModel(
             )
         }
         viewModelScope.launch {
-            if (repository.recipeCount() < RecipeRepository.FULL_CATALOGUE_MIN_RECIPES) {
-                refreshCatalogue("")
+            isRefreshing.value = true
+            error.value = null
+            when (val result = repository.ensureCatalogue()) {
+                is Outcome.Err -> error.value = result.error
+                else -> Unit
             }
+            isRefreshing.value = false
         }
         viewModelScope.launch {
             routed

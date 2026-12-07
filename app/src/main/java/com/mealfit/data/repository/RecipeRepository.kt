@@ -16,6 +16,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -39,6 +41,27 @@ class RecipeRepository(
         dao.observeById(id).map { it?.toDomain() }
 
     suspend fun recipeCount(): Int = withContext(ioDispatcher) { dao.count() }
+
+    private val catalogueMutex = Mutex()
+    @Volatile
+    private var catalogueReady = false
+
+    /**
+     * Loads the full catalogue once per process when the database is still
+     * empty. App start and Discover both call this, so a fresh install has
+     * recipes for the Plan screen without the user opening Discover first.
+     * Returns null when the catalogue was already available.
+     */
+    suspend fun ensureCatalogue(): Outcome<Int>? = catalogueMutex.withLock {
+        if (catalogueReady) return null
+        if (recipeCount() >= FULL_CATALOGUE_MIN_RECIPES) {
+            catalogueReady = true
+            return null
+        }
+        val result = refresh("")
+        if (result is Outcome.Ok) catalogueReady = true
+        result
+    }
 
     /**
      * Fetches meals by name and stores them locally. A blank query loads the

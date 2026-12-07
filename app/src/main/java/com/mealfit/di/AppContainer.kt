@@ -19,6 +19,10 @@ import com.mealfit.data.settings.SettingsRepository
 import com.mealfit.domain.ai.AuxModelCatalog
 import com.mealfit.data.network.TheMealDbApi
 import androidx.work.WorkManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -31,6 +35,8 @@ import java.util.concurrent.TimeUnit
  * Manual dependency container: one instance per process, created in [com.mealfit.MealFitApp].
  */
 class AppContainer(context: Context) {
+
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -69,6 +75,12 @@ class AppContainer(context: Context) {
     val pantryRepository: PantryRepository = PantryRepository(
         dao = database.pantryDao(),
     )
+
+    init {
+        // Warm the recipe catalogue in the background so Plan and Discover have
+        // data on a fresh install, before either screen is opened.
+        appScope.launch { recipeRepository.ensureCatalogue() }
+    }
 
     val nutritionRepository: NutritionRepository = NutritionRepository(
         context = context.applicationContext,
